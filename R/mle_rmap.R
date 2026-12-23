@@ -42,7 +42,6 @@
 #' @importFrom stats cov vcov nobs
 #' @importFrom numDeriv jacobian
 #' @importFrom algebraic.dist rmap sampler params
-#' @importFrom MASS ginv
 #' @export
 rmap.mle_fit <- function(x, g, ...,
     n = 1000, method = c("mc", "delta")) {
@@ -65,7 +64,7 @@ rmap.mle_fit <- function(x, g, ...,
 
     mle(theta.hat = g(theta, ...),
         sigma = g_sigma,
-        info = ginv(g_sigma),
+        info = scaled_ginv(g_sigma),
         nobs = nobs(x),
         superclasses = "mle_fit_rmap")
 }

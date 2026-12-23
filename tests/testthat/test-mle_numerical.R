@@ -114,3 +114,19 @@ test_that("mle_numerical works with multivariate optim", {
   expect_true(is.matrix(vcov(fit)))
   expect_equal(dim(vcov(fit)), c(2, 2))
 })
+
+test_that("standard errors and pooled estimates follow a change of units", {
+  # Weibull shape and scale: the information about them differs by unit^2
+  fit_in <- function(unit) {
+    info <- matrix(c(145.9, -42.3, -42.3, 400), 2)
+    mle_numerical(list(par = c(shape = 2, scale = unit), value = 0, convergence = 0,
+                       hessian = -info / outer(c(1, unit), c(1, unit))))
+  }
+  small <- fit_in(1)
+  for (unit in c(1e-6, 1e5, 1e9)) {
+    big <- fit_in(unit)
+    expect_equal(se(big), se(small) * c(1, unit))
+    expect_equal(params(combine(big, big)), params(big))
+    expect_equal(se(combine(big, big)), se(big) / sqrt(2))
+  }
+})

@@ -48,7 +48,6 @@ combine.list <- function(x, ...) {
 }
 
 #' @rdname combine
-#' @importFrom MASS ginv
 #' @importFrom algebraic.dist params nparams
 #' @importFrom stats vcov nobs
 #' @export
@@ -101,7 +100,7 @@ combine_mles <- function(mles) {
     }, mles, orderings)
 
     info_combined <- Reduce(`+`, fims)
-    sigma_combined <- ginv(info_combined)
+    sigma_combined <- scaled_ginv(info_combined)
 
     # Inverse-variance weighted combination: (sum I_i)^{-1} sum(I_i theta_i)
     weighted_sum <- Reduce(`+`, Map(
@@ -139,5 +138,5 @@ fim_or_ginv_vcov <- function(m) {
              "variance-covariance matrix for each mle_fit object.")
     }
     if (!is.matrix(V)) V <- matrix(V, 1, 1)
-    ginv(V)
+    scaled_ginv(V)
 }

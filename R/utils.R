@@ -43,3 +43,16 @@ confint_from_sigma <- function(sigma, theta, level = .95) {
     ci <- cbind(theta - q * se, theta + q * se)
     label_ci(ci, theta, alpha)
 }
+
+# Pseudo-inverse of an information or covariance matrix that does not depend on
+# the units of the parameters. MASS::ginv drops directions that are small next to
+# the largest one, so on its own it treats a well-estimated shape next to a scale
+# of 1e5 as unidentified and reports almost no uncertainty for it. Rescaling to a
+# unit diagonal first leaves only real rank deficiency to be dropped.
+#' @importFrom MASS ginv
+scaled_ginv <- function(m) {
+    m <- as.matrix(m)
+    s <- sqrt(abs(diag(m)))
+    s[!is.finite(s) | s == 0] <- 1
+    ginv(m / outer(s, s)) / outer(s, s)
+}

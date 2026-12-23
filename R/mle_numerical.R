@@ -30,18 +30,17 @@
 #' fit <- mle_numerical(result, options = list(nobs = length(x)))
 #' params(fit)
 #' se(fit)
-#' @importFrom MASS ginv
 #' @export
 mle_numerical <- function(sol, options = list(), superclasses = NULL) {
     if (is.null(options$hessian)) {
         if (!is.null(sol$hessian)) {
             options$hessian <- sol$hessian
         } else if (!is.null(options$sigma)) {
-            options$hessian <- -ginv(options$sigma)
+            options$hessian <- -scaled_ginv(options$sigma)
         }
     }
     if (is.null(options$sigma) && !is.null(options$hessian)) {
-        options$sigma <- -ginv(options$hessian)
+        options$sigma <- -scaled_ginv(options$hessian)
     }
     sol_mle <- mle(
         theta.hat = sol$par,

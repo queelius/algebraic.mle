@@ -1,3 +1,14 @@
+# algebraic.mle (development version)
+
+* Standard errors no longer collapse when parameters have very different sizes.
+  `mle_numerical()`, `combine()` and `rmap()` inverted the information matrix
+  with `MASS::ginv()`, which treated the smaller directions as zero. For a
+  Weibull fit with shape 2 and scale 1e5 the standard error of the scale could be
+  reported as about 2e-06 instead of 4488, and `combine()` could return a shape
+  of 0. Recompute any such result you relied on.
+* New `numerical_fim()` computes the observed information of any log-likelihood
+  with steps that suit the scale of each parameter.
+
 # algebraic.mle 2.0.3
 
 * `combine()` now aligns named estimates and their information matrices by
