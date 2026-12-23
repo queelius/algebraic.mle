@@ -74,9 +74,8 @@ The off-diagonal blocks are zero because the experiments are independent.
 
 ### `combine()` --- pool repeated estimates
 
-Three labs each estimate the same rate parameter. `combine()` uses
-inverse-variance weighting to produce the minimum-variance unbiased
-combination:
+Three labs each estimate the same rate parameter. `combine()` averages
+the estimates with inverse-variance weights:
 
 ```{r}
 fit1 <- mle(theta.hat = c(lambda = 2.1), sigma = matrix(0.04), nobs = 50L)
@@ -89,11 +88,17 @@ se(comb)             # smaller than any individual SE
 c(se(fit1), se(fit2), se(fit3))
 ```
 
-### `rmap()` --- transform via the delta method
+These weights are optimal only when each study is large. Pooling many small
+studies this way can be badly biased, so maximise the total log-likelihood
+instead if you have it. See `?combine`.
+
+### `rmap()`: transform an estimate
 
 The MLE of any smooth function of the parameters is the function applied
-to the MLE (invariance property). `rmap()` propagates uncertainty through
-the Jacobian:
+to the MLE (invariance property). With `method = "delta"`, `rmap()` propagates
+uncertainty through the Jacobian. The default, `method = "mc"`, simulates instead,
+so its standard errors vary between calls and can be too large for steep
+functions:
 
 ```{r}
 # MLE for an exponential rate
@@ -120,6 +125,10 @@ d2 <- as_dist(fit2)   # Normal(1.9, 0.02)
 d_sum <- d1 + d2
 d_sum
 ```
+
+The operators always treat their operands as independent. That is right for two
+separate fits, but not for two parameters of the same fit. For those, use
+`rmap()` on the fit itself, which accounts for their covariance.
 
 ## Inference
 

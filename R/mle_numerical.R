@@ -2,7 +2,12 @@
 #' and turns it into an `mle_fit_numerical` (subclass of `mle_fit`) object.
 #'
 #' @param sol the output of `optim` or `newton_raphson`
-#' @param options list, options for things like sigma and FIM
+#' @param options list, options that replace or add to what \code{sol} provides:
+#'   \code{hessian}, \code{sigma}, \code{obs} and \code{nobs}. The information
+#'   matrix always comes from the Hessian if there is one, and
+#'   \code{\link{combine}} weights by the information. So a \code{sigma} given
+#'   here changes \code{vcov()} and \code{se()} but not the pooling weights,
+#'   unless \code{hessian = -solve(sigma)} is given as well.
 #' @param superclasses list, superclasses to add to the `mle_fit_numerical` object
 #' @return An object of class \code{mle_fit_numerical} (subclass of \code{mle_fit}).
 #' @examples

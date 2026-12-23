@@ -28,10 +28,10 @@ matrix.
 MLEs -- it takes them as input and provides operations for composition,
 transformation, and inference. Given two independent experiments, `joint()` composes
 their MLEs into a single joint estimator with block-diagonal covariance. Given three
-labs estimating the same quantity, `combine()` produces the optimal inverse-variance
+labs estimating the same quantity, `combine()` produces the inverse-variance
 weighted estimate. Given a transformation $g(\theta)$, `rmap()` propagates
-uncertainty through the delta method. And `as_dist()` bridges to the distribution
-algebra in `algebraic.dist`, where normal distributions can be further composed.
+uncertainty by the delta method or by simulation. And `as_dist()` bridges to the
+distribution algebra in `algebraic.dist`, where normal distributions can be further composed.
 
 This vignette walks through each operation with concrete examples, culminating
 in a full pipeline from independent experiments to system reliability inference.
@@ -176,9 +176,16 @@ params(fit_system)
 ## Combining Repeated Estimates
 
 When multiple independent experiments estimate the **same** parameter,
-`combine()` produces the optimal estimator via inverse-variance weighting.
+`combine()` averages the estimates with inverse-variance weights.
 The combined estimate weights more precise estimates more heavily, and the
 combined variance is always less than any individual variance.
+
+These weights are optimal when every study is large. In small studies the
+variance is estimated from the same data as the estimate, so the two move
+together and the combined estimate can be biased. Averaging the failure rates of
+20 studies with 5 lifetimes each gives about 1.7 when the true rate is 2. If you
+have the raw data or the log-likelihoods, maximise the total log-likelihood
+instead.
 
 **Motivating example**: Three labs independently estimate the failure rate
 $\lambda$ of the same component type.
@@ -219,12 +226,15 @@ params(eq_combined)  # (10 + 12 + 11) / 3 = 11
 
 By the invariance property of the MLE, if $\hat\theta$ is the MLE of $\theta$,
 then $g(\hat\theta)$ is the MLE of $g(\theta)$ for any function $g$. The
-`rmap()` function computes this transformation and propagates uncertainty
-using the delta method:
+`rmap()` function computes this transformation. With `method = "delta"` it
+propagates uncertainty using the delta method:
 $$
 \text{Var}(g(\hat\theta)) \approx J \, \text{Var}(\hat\theta) \, J^\top,
 $$
-where $J$ is the Jacobian of $g$ evaluated at $\hat\theta$.
+where $J$ is the Jacobian of $g$ evaluated at $\hat\theta$. The default,
+`method = "mc"`, simulates from the normal approximation instead. Its standard
+errors vary from call to call and can be much too large when $g$ is steep near
+the estimate, as $1/\lambda$ is in a small sample.
 
 ### Univariate example: rate to mean lifetime
 

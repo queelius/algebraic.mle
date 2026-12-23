@@ -10,7 +10,12 @@ mle_numerical(sol, options = list(), superclasses = NULL)
 \arguments{
 \item{sol}{the output of `optim` or `newton_raphson`}
 
-\item{options}{list, options for things like sigma and FIM}
+\item{options}{list, options that replace or add to what \code{sol} provides:
+\code{hessian}, \code{sigma}, \code{obs} and \code{nobs}. The information
+matrix always comes from the Hessian if there is one, and
+\code{\link{combine}} weights by the information. So a \code{sigma} given
+here changes \code{vcov()} and \code{se()} but not the pooling weights,
+unless \code{hessian = -solve(sigma)} is given as well.}
 
 \item{superclasses}{list, superclasses to add to the `mle_fit_numerical` object}
 }

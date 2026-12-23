@@ -18,14 +18,24 @@ combine(x, ...)
 \item{...}{Additional \code{mle_fit} objects to combine.}
 }
 \value{
-An \code{mle_fit} object representing the optimally weighted combination.
+An \code{mle_fit} object representing the weighted combination.
 }
 \description{
 Given multiple independent MLEs that estimate the same parameter \eqn{\theta},
-produces an optimally weighted combination using inverse-variance (Fisher
-information) weighting.
+combines them with inverse-variance (Fisher information) weights.
 }
 \details{
+These weights are optimal in large samples only. In small studies the
+variance is itself estimated from the data, and often moves with the
+estimate, so the combined estimate can be biased and its confidence interval
+too narrow. More small studies do not help. For example, averaging the
+exponential failure rates of 20 studies with 5 lifetimes each gives about 1.7
+when the true rate is 2, and the 95\% interval covers the truth about 60\% of
+the time. The result also depends on the parameterisation: combining rates
+and combining mean lifetimes give different answers. If you have the raw
+data, or the log-likelihood of each study, maximise the total log-likelihood
+instead.
+
 The combined estimator has:
 \itemize{
   \item \code{theta.hat}: \eqn{(\sum I_i)^{-1} \sum I_i \hat\theta_i}
@@ -36,6 +46,11 @@ The combined estimator has:
 
 When the Fisher information matrix is not directly available but the
 variance-covariance matrix is, the FIM is computed as \code{ginv(vcov)}.
+If an estimate has both, only the information matrix is used. So a covariance
+that is not the inverse of the information, such as a robust one, appears in
+\code{se()} but does not affect the weights. To weight by a covariance, build
+the estimate with \code{mle(theta.hat, sigma)} and leave \code{info} out.
+
 Named parameter vectors are matched by name, with each information matrix
 reordered along both axes to match. All estimates must have the same set of
 unique, non-empty parameter names, or all must be unnamed (matched by

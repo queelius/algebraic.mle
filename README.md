@@ -75,9 +75,8 @@ independent.
 
 ### `combine()` — pool repeated estimates
 
-Three labs each estimate the same rate parameter. `combine()` uses
-inverse-variance weighting to produce the minimum-variance unbiased
-combination:
+Three labs each estimate the same rate parameter. `combine()` averages
+the estimates with inverse-variance weights:
 
 ``` r
 fit1 <- mle(theta.hat = c(lambda = 2.1), sigma = matrix(0.04), nobs = 50L)
@@ -94,11 +93,17 @@ c(se(fit1), se(fit2), se(fit3))
 #> [1] 0.2000000 0.1414214 0.1732051
 ```
 
-### `rmap()` — transform via the delta method
+These weights are optimal only when each study is large. Pooling many
+small studies this way can be badly biased, so maximise the total
+log-likelihood instead if you have it. See `?combine`.
+
+### `rmap()`: transform an estimate
 
 The MLE of any smooth function of the parameters is the function applied
-to the MLE (invariance property). `rmap()` propagates uncertainty
-through the Jacobian:
+to the MLE (invariance property). With `method = "delta"`, `rmap()`
+propagates uncertainty through the Jacobian. The default,
+`method = "mc"`, simulates instead, so its standard errors vary between
+calls and can be too large for steep functions:
 
 ``` r
 # MLE for an exponential rate
@@ -132,6 +137,11 @@ d_sum
 #> Normal distribution (mu = 4, var = 0.06)
 ```
 
+The operators always treat their operands as independent. That is right
+for two separate fits, but not for two parameters of the same fit. For
+those, use `rmap()` on the fit itself, which accounts for their
+covariance.
+
 ## Inference
 
 All MLE objects support a common interface for statistical inference:
@@ -150,7 +160,7 @@ confint(fit)
 #> sigma2 2.744527 4.855473
 se(fit)
 #> [1] 0.2000000 0.5385165
-aic(fit)
+AIC(fit)
 #> [1] 312.6
 ```
 
@@ -160,11 +170,11 @@ Draw samples from the asymptotic distribution:
 samp <- sampler(fit)
 head(samp(5))
 #>          [,1]     [,2]
-#> [1,] 5.093711 4.107842
-#> [2,] 5.218520 2.800113
-#> [3,] 4.850638 4.027942
-#> [4,] 5.116977 4.566037
-#> [5,] 5.187885 2.875202
+#> [1,] 4.974709 3.898895
+#> [2,] 4.932874 4.659085
+#> [3,] 5.165902 3.358164
+#> [4,] 5.197486 4.197600
+#> [5,] 5.215156 3.635543
 ```
 
 ## Creating MLE objects
@@ -182,7 +192,7 @@ fit <- mle(
   nobs = 100L
 )
 summary(fit)
-#> Maximum likelihood estimator of type mle is normally distributed.
+#> Maximum likelihood estimator of type mle_fit is normally distributed.
 #> The estimates of the parameters are given by:
 #> mu 
 #>  5 
@@ -227,7 +237,7 @@ sol <- mle_numerical(optim(
   hessian = TRUE
 ))
 summary(sol)
-#> Maximum likelihood estimator of type mle_numerical is normally distributed.
+#> Maximum likelihood estimator of type mle_fit_numerical is normally distributed.
 #> The estimates of the parameters are given by:
 #>         b0         b1 
 #> -0.1425359  0.5226732 
@@ -237,9 +247,9 @@ summary(sol)
 #> b0 -0.3688506 0.08377888
 #> b1  0.4837332 0.56161328
 #> The MSE of the individual components in a multivariate estimator is:
-#>              [,1]         [,2]
-#> [1,] 1.333305e-02 4.876544e-05
-#> [2,] 4.876544e-05 3.947267e-04
+#>              b0           b1
+#> b0 1.333305e-02 4.876544e-05
+#> b1 4.876544e-05 3.947267e-04
 #> The log-likelihood is  -90.58435 .
 #> The AIC is  185.1687 .
 confint(sol)

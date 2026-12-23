@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-`algebraic.mle` is an R package that provides an algebra over Maximum Likelihood Estimators (MLEs). It defines a unified interface for working with MLEs through a type system with a base `mle` class and specialized subclasses (`mle_numerical`, `mle_boot`, `rmap_mle`).
+`algebraic.mle` is an R package that provides an algebra over Maximum Likelihood Estimators (MLEs). It defines a unified interface for working with MLEs through a type system with a base `mle_fit` class and specialized subclasses (`mle_fit_numerical`, `mle_fit_boot`, `mle_fit_rmap`).
 
 **Dependencies**: Requires `algebraic.dist` package (github::queelius/algebraic.dist)
 
@@ -32,20 +32,10 @@ pkgdown::build_site()
 ```
 
 ### Testing and Validation
-**Note**: This package currently does not have a formal `tests/` directory with unit tests.
-
-Validation is done through:
 ```r
-# Run R CMD check (validates package structure, examples, vignettes)
-devtools::check()
-
-# Manually test by running vignette code
-rmarkdown::render("vignettes/fitting-common-dist.Rmd")
-rmarkdown::render("vignettes/statistics.Rmd")
-rmarkdown::render("vignettes/dgp.Rmd")
+devtools::test()                    # tests/testthat/, a few seconds
+devtools::check()                   # package structure, examples, vignettes
 ```
-
-When adding new features, create test cases in vignettes or consider adding a `tests/testthat/` directory structure
 
 ### Vignettes
 Build vignettes using `knitr`:
@@ -57,25 +47,26 @@ rmarkdown::render("vignettes/fitting-common-dist.Rmd")
 ## Core Architecture
 
 ### MLE Type System
-The package uses an S3 class hierarchy with `mle` as the base type:
+The package uses an S3 class hierarchy with `mle_fit` as the base type:
 
-- **`mle`** (R/mle.R): Base constructor and common methods for all MLE objects
+- **`mle_fit`**, built by `mle()` (R/mle.R): Base constructor and common methods for all MLE objects
   - Contains: `theta.hat` (parameters), `loglike`, `score`, `sigma` (vcov), `info` (FIM), `obs`, `nobs`
   - Assumes asymptotic normality: `theta ~ MVN(theta.hat, sigma)`
 
-- **`mle_numerical`** (R/mle_numerical.R): Wrapper for numerical optimization results
+- **`mle_fit_numerical`**, built by `mle_numerical()` (R/mle_numerical.R): Wrapper for numerical optimization results
   - Wraps `optim()` output into MLE interface
-  - Computes variance-covariance from Hessian using `sigma = -ginv(hessian)`
+  - Inverts the Hessian with `scaled_ginv()`, which is safe when parameters differ in scale
   - Primary constructor for fitting custom models
 
-- **`mle_boot`** (R/mle_boot.R): Bootstrap-based MLE for small samples
+- **`mle_fit_boot`**, built by `mle_boot()` (R/mle_boot.R): Bootstrap-based MLE for small samples
   - Wraps `boot` objects when asymptotic theory doesn't apply
   - Estimates bias and variance from bootstrap replicates
   - Methods use empirical distributions rather than asymptotic normality
 
-- **`rmap_mle`** (R/mle_rmap.R): Transformed MLEs via invariance property
+- **`mle_fit_rmap`**, returned by `rmap()` (R/mle_rmap.R): Transformed MLEs via invariance property
   - Implements `g(theta.hat)` for function `g` applied to MLE
-  - Two methods: delta method (default) or Monte Carlo
+  - Two methods: Monte Carlo (default) or `method = "delta"`. Prefer delta: the default is noisy
+    and can be far too large in small samples
   - Variance propagation: `J %*% vcov(x) %*% t(J)` where J is Jacobian
 
 ### Generic Methods
@@ -83,7 +74,8 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 - `params()`, `nparams()`: Extract parameters
 - `vcov()`, `se()`: Variance-covariance and standard errors
 - `confint()`: Confidence intervals (asymptotic or bootstrap)
-- `loglik_val()`, `aic()`: Model fit statistics
+- `logLik()`, `AIC()`, `BIC()`: Model fit statistics
+- `joint()`, `combine()`: Independent parameters side by side; repeated estimates pooled by information
 - `bias()`, `mse()`: Bias and mean squared error
 - `sampler()`: Generate sampling function from MLE distribution
 - `obs()`, `nobs()`: Access original data
@@ -98,7 +90,7 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 1. Define model via `resp()`, parameter functions, and `loglik()`
 2. Fit using `optim()` with `control = list(fnscale = -1)` and `hessian = TRUE`
 3. Wrap result: `sol <- mle_numerical(optim(...))`
-4. Use generic methods: `summary()`, `confint()`, `aic()`, etc.
+4. Use generic methods: `summary()`, `confint()`, `AIC()`, etc.
 5. For small samples or non-asymptotic cases, use `mle_boot(boot(...))`
 
 ## Important Details
@@ -111,7 +103,7 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 
 ### Hypothesis Testing
 - Likelihood ratio tests for nested models: `LRT = -2 * (loglik_null - loglik_full)`
-- Compare models using `aic()`: lower is better
+- Compare models using `AIC()`: lower is better
 - Use `confint()` for parameter-level inference
 
 ### Bootstrap MLEs
@@ -131,7 +123,8 @@ All MLE types support these methods (defined in R/mle.R unless noted):
   - `mle_numerical.R`: Numerical optimization wrapper
   - `mle_boot.R`: Bootstrap MLE implementation
   - `mle_rmap.R`: Transformation/invariance methods
-  - `mle_weighted.R`: Weighted likelihood support
+  - `combine.R`, `joint.R`: Pooling and composition of independent estimates
+  - `numerical_fim.R`: Observed information of a log-likelihood
   - `utils.R`: Helper functions (confint_from_sigma, etc.)
 - `man/`: Auto-generated roxygen documentation (do not edit manually)
 - `vignettes/`: Tutorials and examples
@@ -149,7 +142,7 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 - **Always** set `fnscale = -1` in `optim()` control (maximization, not minimization)
 - **Always** set `hessian = TRUE` in `optim()` to enable variance estimation
 - Check convergence: `sol$convergence == 0` before wrapping with `mle_numerical()`
-- Use `MASS::ginv()` instead of `solve()` for potentially singular Hessians
+- Invert information matrices with the internal `scaled_ginv()`, not `MASS::ginv()`, which drops small directions
 
 ### Model Definition Pattern
 The standard pattern for fitting custom models:
@@ -175,10 +168,6 @@ sol <- mle_numerical(optim(
   hessian = TRUE
 ))
 ```
-
-### Weighted Likelihoods
-- Use `mle_weighted.R` for case weights or sampling weights
-- Weights must be positive and are typically normalized
 
 ## Notes
 - This package extends `algebraic.dist` and follows its conventions

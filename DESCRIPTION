@@ -8,9 +8,9 @@ Description: The maximum likelihood estimator (MLE) is a technology: under
     regularity conditions, any MLE is asymptotically normal with variance given
     by the inverse Fisher information. This package exploits that structure by
     defining an algebra over MLEs. Compose independent estimators into joint
-    MLEs via block-diagonal covariance ('joint'), optimally combine repeated
-    estimates via inverse-variance weighting ('combine'), propagate
-    transformations via the delta method ('rmap'), and bridge to distribution
+    MLEs via block-diagonal covariance ('joint'), combine repeated estimates
+    via inverse-variance weighting ('combine'), propagate transformations via
+    the delta method or simulation ('rmap'), and bridge to distribution
     algebra via conversion to normal or multivariate normal objects ('as_dist').
     Supports asymptotic ('mle', 'mle_numerical') and bootstrap ('mle_boot')
     estimators with a unified interface for inference: confidence intervals,

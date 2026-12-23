@@ -11,6 +11,14 @@
 #'     method = "delta" -> delta method
 #'     method = "mc" -> monte carlo method
 #'
+#' The default is Monte Carlo. It draws `n` parameter vectors from the normal
+#' approximation and takes the variance of `g` over them, so the standard error
+#' changes from call to call. It can also be far too large when `g` is steep near
+#' the estimate. For an exponential rate estimated from 16 lifetimes, the
+#' standard error of `1 / rate` should be 0.125, but half of all calls give more
+#' than 0.18 and some more than 1, because a few draws are close to 0. Use
+#' `method = "delta"` for smooth functions.
+#'
 #' @param x an `mle_fit` object
 #' @param g a deterministic, differentiable function mapping a numeric parameter
 #'   vector to a numeric vector. The Jacobian is computed numerically via
@@ -19,7 +27,7 @@
 #' @param n number of samples to take to estimate distribution of `g(x)` if
 #'         `method == "mc"`.
 #' @param method method to use to estimate distribution of `g(x)`,
-#'               "delta" or "mc".
+#'               "mc" (the default) or "delta".
 #' @return An \code{mle_fit} object of class \code{mle_fit_rmap} representing the
 #'   transformed MLE with variance estimated by the specified method.
 #' @examples

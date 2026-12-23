@@ -8,6 +8,18 @@
   of 0. Recompute any such result you relied on.
 * New `numerical_fim()` computes the observed information of any log-likelihood
   with steps that suit the scale of each parameter.
+* The documentation claimed too much for `combine()` and `rmap()`. No results
+  change, but check your own use of these two:
+    * `combine()` was described as optimal and unbiased. That holds only when
+      each study is large. If you pooled many small studies, compare with the
+      maximum of the total log-likelihood.
+    * `rmap()` was described as the delta method, but its default is a Monte Carlo
+      estimate that varies between calls and can be much too large. If you
+      reported a delta-method standard error without `method = "delta"`,
+      recompute it.
+    * `combine()` weights by the information matrix even when you supply a
+      different `sigma`. The help pages now say so and show how to weight by a
+      covariance.
 
 # algebraic.mle 2.0.3
 
