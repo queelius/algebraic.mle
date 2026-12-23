@@ -48,11 +48,12 @@ confint_from_sigma <- function(sigma, theta, level = .95) {
 # the units of the parameters. MASS::ginv drops directions that are small next to
 # the largest one, so on its own it treats a well-estimated shape next to a scale
 # of 1e5 as unidentified and reports almost no uncertainty for it. Rescaling to a
-# unit diagonal first leaves only real rank deficiency to be dropped.
+# unit diagonal first, with a tight tolerance, leaves only real rank deficiency
+# to be dropped, not estimates that are merely strongly correlated.
 #' @importFrom MASS ginv
 scaled_ginv <- function(m) {
     m <- as.matrix(m)
     s <- sqrt(abs(diag(m)))
     s[!is.finite(s) | s == 0] <- 1
-    ginv(m / outer(s, s)) / outer(s, s)
+    ginv(m / outer(s, s), tol = 1e-12) / outer(s, s)
 }

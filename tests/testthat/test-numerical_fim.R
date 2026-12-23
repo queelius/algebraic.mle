@@ -26,3 +26,25 @@ test_that("numerical_fim stays inside the support and reports what it cannot do"
   expect_null(numerical_fim(function(p) -p, 0, support = function(p) p >= 0))
   expect_null(numerical_fim(function(p) dnorm(p[1], log = TRUE), c(0, 1)))
 })
+
+test_that("standard errors survive strongly correlated parameters", {
+  # Poisson regression on calendar year and its square, without centering
+  year <- rep(1990:2020, each = 16)
+  x <- cbind(1, year, year^2)
+  z <- (year - 2005) / 10
+  y <- rep(c(1, 3, 2, 6), length.out = length(year))
+  centered <- glm(y ~ z + I(z^2), family = poisson(), epsilon = 1e-14)
+  to_raw <- rbind(c(1, -200.5, 200.5^2), c(0, 0.1, -40.1), c(0, 0, 0.01))
+  raw <- drop(to_raw %*% coef(centered))
+  fim <- numerical_fim(function(b) sum(y * (x %*% b) - exp(x %*% b)), raw)
+  fit <- mle_numerical(list(par = raw, value = 0, convergence = 0, hessian = -fim))
+  expect_equal(se(fit), sqrt(diag(to_raw %*% vcov(centered) %*% t(to_raw))),
+               tolerance = 1e-3, ignore_attr = TRUE)
+})
+
+test_that("a direction the data cannot identify has no information", {
+  x <- qexp(ppoints(100), 3)
+  fim <- numerical_fim(function(r) if (any(r <= 0)) NA else sum(dexp(x, sum(r), log = TRUE)),
+                       c(1, 2) / 3 / mean(x))
+  expect_equal(drop(t(c(1, -1)) %*% fim %*% c(1, -1)) / fim[1, 1], 0, tolerance = 1e-8)
+})

@@ -33,27 +33,48 @@ numerical_fim <- function(loglike, theta, support = function(theta) TRUE) {
     }
     if (is.finite(value)) value else NA_real_
   }
+  fim <- .fd_information(ll, theta)
+  if (is.null(fim) || length(theta) == 1) return(fim)
+
+  # When estimates are strongly correlated, the curvature in the weakest
+  # direction is smaller than the differencing error above. Measure it again
+  # along directions in which the estimates are nearly independent.
+  s <- sqrt(abs(diag(fim)))
+  if (any(s == 0)) return(fim)
+  scaled <- eigen(fim / outer(s, s), symmetric = TRUE)
+  if (min(scaled$values) > 1e-3) return(fim)
+  size <- sqrt(pmax(abs(scaled$values), 1e-12))
+  axes <- scaled$vectors %*% diag(1 / size) / s
+  rotated <- .fd_information(function(z) ll(theta + drop(axes %*% z)),
+                             numeric(length(theta)), allow_flat = TRUE)
+  if (is.null(rotated)) return(fim)
+  back <- diag(size) %*% t(scaled$vectors) %*% diag(s)
+  fim <- t(back) %*% rotated %*% back
+  (fim + t(fim)) / 2
+}
+
+.fd_information <- function(ll, theta, allow_flat = FALSE) {
   ll0 <- ll(theta)
   if (is.na(ll0)) return(NULL)
 
   steps <- vapply(seq_along(theta), .curvature_step, numeric(1),
-                  ll = ll, theta = theta, ll0 = ll0)
+                  ll = ll, theta = theta, ll0 = ll0, allow_flat = allow_flat)
   if (anyNA(steps)) return(NULL)
 
   # Smaller steps are only needed where a corner leaves the support
   for (shrink in c(1, 1 / 4, 1 / 16)) {
     coarse <- .second_differences(ll, theta, steps * shrink, ll0)
     fine <- .second_differences(ll, theta, steps * shrink / 2, ll0)
-    fisher <- -(4 * fine - coarse) / 3
-    if (all(is.finite(fisher))) return(fisher)
+    fim <- -(4 * fine - coarse) / 3
+    if (all(is.finite(fim))) return(fim)
   }
   NULL
 }
 
 # The step in coordinate i that changes the log-likelihood by about `target`,
-# averaged over both directions. NA if there is none, as on a flat direction or
-# at the edge of the support.
-.curvature_step <- function(i, ll, theta, ll0, target = 0.005) {
+# averaged over both directions. If the support ends first, NA, or with
+# `allow_flat` the longest step inside it.
+.curvature_step <- function(i, ll, theta, ll0, allow_flat, target = 0.005) {
   too_small <- 0
   too_big <- Inf
   h <- if (theta[i] == 0) 1e-3 else 1e-3 * abs(theta[i])
@@ -70,7 +91,7 @@ numerical_fim <- function(loglike, theta, support = function(theta) TRUE) {
       sqrt(too_small * too_big)
     }
   }
-  NA_real_
+  if (allow_flat && too_small > 0) too_small else NA_real_
 }
 
 .second_differences <- function(ll, theta, steps, ll0) {
