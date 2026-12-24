@@ -18,8 +18,10 @@ one of the first four items applies to.
   applied to the replicates.
 * `rmap(method = "delta")` was wrong, without a warning, for parameters below
   about 2e-5, such as a failure rate per hour. For `1 / rate` at a rate of 1.7e-5
-  the standard error was 3.5 times too large. The steps of the numerical
-  derivative now follow the size of each parameter.
+  the standard error was 3.5 times too large. It was also wrong for parameters
+  above about 1e6 times their standard error, such as a time in Unix seconds. The
+  steps of the numerical derivative now follow the size of each parameter and its
+  standard error.
 * `combine()` now weights an estimate by the covariance you supplied, if that
   differs from the inverse of its information matrix. The weights used to come
   from the information matrix, so they did not agree with `se()`. Two estimates

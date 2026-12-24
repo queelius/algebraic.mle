@@ -26,8 +26,8 @@
 #' @param g a deterministic function mapping a numeric parameter vector to a
 #'   numeric vector. The vector it receives has no names, so refer to parameters
 #'   by position. For \code{method = "delta"} it must be differentiable: the
-#'   Jacobian is computed by \code{numDeriv::jacobian}, with steps relative to the
-#'   size of each parameter.
+#'   Jacobian is computed by \code{numDeriv::jacobian}, with steps that suit the
+#'   size of each parameter and its standard error.
 #' @param ... additional arguments to pass to the `g` function
 #' @param n number of samples to take if `method = "mc"`. The delta method does not
 #'         use it.
@@ -87,15 +87,19 @@ rmap.mle_fit <- function(x, g, ...,
         superclasses = "mle_fit_rmap")
 }
 
-# numDeriv::jacobian steps by 1e-4 of a parameter, but by a fixed 1e-4 when the
-# parameter is below about 2e-5, which is far too large for a failure rate per
-# hour. So differentiate relative to the size of each parameter. A parameter that
-# is zero, or so far below its standard error that only rounding separates it
-# from zero, has no size of its own: use its standard error.
+# numDeriv::jacobian() steps by 1e-4 of a parameter, or by a fixed 1e-4 when the
+# parameter is below about 2e-5. The first is far too long for a time in Unix
+# seconds and the second for a failure rate per hour. So differentiate in units of
+# the parameter's size or 10 of its standard errors, whichever is smaller. A
+# parameter that is zero, or so far below its standard error that only rounding
+# separates it from zero, has no size of its own: use its standard error.
 scaled_jacobian <- function(f, theta, V) {
     se <- sqrt(pmax(diag(V), 0))
     se[!is.finite(se)] <- 0
-    size <- ifelse(abs(theta) > 1e-7 * se, abs(theta), se)
-    size[size == 0] <- 1
-    sweep(jacobian(function(z) f(z * size), theta / size), 2L, size, "/")
+    unit <- ifelse(se > 0, pmin(abs(theta), 10 * se), abs(theta))
+    unit <- ifelse(unit > 1e-7 * se, unit, se)
+    unit[unit == 0] <- 1
+    # At 0, numDeriv::jacobian() steps by 1e-4
+    J <- jacobian(function(z) f(theta + z * unit), numeric(length(theta)))
+    sweep(J, 2L, unit, "/")
 }

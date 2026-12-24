@@ -36,6 +36,12 @@ test_that("the default standard error is exact for parameters of any size", {
     fit <- mle(theta.hat = c(rate = rate), sigma = matrix((rate / 10)^2))
     expect_equal(se(rmap(fit, function(theta) 1 / theta)) * rate, 0.1)
   }
+  # A mean far from 0 compared with its standard error, as for a date in seconds
+  for (mu in c(20, 1e6)) {
+    fit <- mle(theta.hat = c(mu = mu), sigma = matrix(0.01))
+    above <- function(theta) pnorm(theta - (mu + 1))
+    expect_equal(se(rmap(fit, above)), 0.1 * dnorm(1), tolerance = 1e-3)
+  }
   # An estimate of 0 has no size of its own: g is nearly linear within one se
   for (unit in c(1e-9, 1e9)) {
     fit <- mle(theta.hat = c(mu = 0), sigma = matrix((unit / 100)^2))

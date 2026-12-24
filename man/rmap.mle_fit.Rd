@@ -12,8 +12,8 @@
 \item{g}{a deterministic function mapping a numeric parameter vector to a
 numeric vector. The vector it receives has no names, so refer to parameters
 by position. For \code{method = "delta"} it must be differentiable: the
-Jacobian is computed by \code{numDeriv::jacobian}, with steps relative to the
-size of each parameter.}
+Jacobian is computed by \code{numDeriv::jacobian}, with steps that suit the
+size of each parameter and its standard error.}
 
 \item{...}{additional arguments to pass to the `g` function}
 
