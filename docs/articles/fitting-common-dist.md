@@ -75,7 +75,7 @@ Weibull and the Normal distributions, and compare the results.
 
 We will use maximum likelihood estimation (MLE) to estimate the
 parameters of both the Weibull and the Normal, and then wrap these
-estimates into an `mle` object provided by `algebraic.mle` package:
+estimates into an `mle_fit` object provided by `algebraic.mle` package:
 
 ``` r
 fit_normal <- function(data) {
@@ -88,7 +88,7 @@ fit_normal <- function(data) {
     mle(theta.hat = c(mu.hat, sigma2.hat),
         loglike = loglik(c(mu.hat, sigma2.hat)),
         score = numDeriv::grad(loglik, c(mu.hat, sigma2.hat)),
-        sigma = MASS::ginv(H),
+        sigma = solve(H),
         info = H,
         obs = data,
         nobs = length(data),
@@ -111,14 +111,14 @@ fit_weibull <- function(data) {
 
     mle(theta.hat = sol$par,
         loglike = sol$value,
-        sigma = MASS::ginv(-sol$hessian),
+        sigma = solve(-sol$hessian),
         info = -sol$hessian,
         obs = data,
         nobs = length(data),
         superclasses = c("mle_weibull"))
 }
 
-bias.mle_normal <- function(x, theta = NULL) {
+bias.mle_normal <- function(x, theta = NULL, ...) {
     if (is.null(theta))
         theta <- params(x)
     c(0, -theta[2] / nobs(x))
@@ -292,8 +292,8 @@ We compute the variance-covariance of the MLE of $g(\theta)$ using both
 methods:
 
 ``` r
-g.mc <- rmap(theta.weibull,g,n=100000L)
-g.delta <- rmap(theta.weibull,g,method="delta")
+g.mc <- rmap(theta.weibull,g,method="mc",n=100000L)
+g.delta <- rmap(theta.weibull,g)
 round(vcov(g.mc), digits=3)
 #>       [,1]  [,2]  [,3]  [,4]
 #> [1,] 0.095 0.142 0.095 0.143
@@ -310,13 +310,12 @@ round(vcov(g.delta), digits=3)
 
 They are pretty close.
 
-## Weighted MLE: A Weighted Sum of MLEs
+## Combining Independent MLEs
 
 Since the variance-covariance of an MLE is inversely proportional to the
-Fisher information that the MLE is defined with respect to, we can
-combine multiple MLEs of $\theta$, each of which may be defined with
-respect to a different kind of sample, to arrive at the MLE that
-incorporates the Fisher information in all of those samples.
+Fisher information, we can combine multiple independent MLEs of the same
+$\theta$ — each estimated from a different sample — into a single MLE
+that incorporates the Fisher information from all samples.
 
 Consider $k$ mutually independent MLEs of parameter $\theta$,
 ${\widehat{\theta}}_{1},\ldots,{\widehat{\theta}}_{k}$, where
@@ -333,16 +332,18 @@ $\left( \sum_{j = 1}^{k}I_{j}(\theta) \right)^{- 1}$.
 
 For this example, we use the normal fit.
 
-To evaluate the performance of the weighted MLE, we generate a sample of
-$N = 1000$ observations from $\mathcal{N}(\theta)$ and compute the MLE
-for the observed sample, denoted by $\widehat{\theta}$.
+To evaluate the performance of
+[`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md),
+we generate a sample of $N = 500$ observations from
+$\mathcal{N}(\theta)$ and compute the MLE for the observed sample,
+denoted by $\widehat{\theta}$.
 
 We then divide the observed sample into $r = 5$ sub-samples, each of
-size $N/r = 100$, and compute the MLE for each sub-sampled, denoted by
+size $N/r = 100$, and compute the MLE for each sub-sample, denoted by
 $\theta^{(1)},\ldots,\theta^{(r)}$.
 
-Finally, we do a weighted combination these MLEs to form the weighted
-MLE, denoted by $\theta_{w}$:
+Finally, we combine these MLEs via inverse-variance weighting to form
+the combined MLE, denoted by $\theta_{w}$:
 
 ``` r
 N <- 500
@@ -353,11 +354,11 @@ mles.sub <- list(length = r)
 for (i in 1:r)
     mles.sub[[i]] <- fit_normal(samp.sub[i,])
 
-mle.wt <- mle_weighted(mles.sub)
+mle.wt <- combine(mles.sub)
 mle <- fit_normal(samp)
 ```
 
-We show the results in the following R code. First, we show the weighted
+We show the results in the following R code. First, we show the combined
 MLE and its MSE:
 
 ``` r
@@ -404,11 +405,11 @@ theta.boot <- mle_boot(
 
 We already printed out the `theta.boot` object, which provided a lot of
 information about it, but we can obtain specified statistics from the
-Bootstrap MLE using the standard interface in `algorithmic.mle`, e.g.:
+Bootstrap MLE using the standard interface in `algebraic.mle`, e.g.:
 
 ``` r
 print(theta.boot)
-#> Maximum likelihood estimator of type mle_boot is normally distributed.
+#> Maximum likelihood estimator of type mle_fit_boot is normally distributed.
 #> The estimates of the parameters are given by:
 #> [1] 1.95 9.27
 #> The standard error is  0.153 0.501 .
@@ -504,9 +505,9 @@ measure of the tradeoff between the goodness of fit and the complexity
 of the model.
 
 ``` r
-aic(theta.weibull)
+AIC(theta.weibull)
 #> [1] 573
-aic(theta.hat)
+AIC(theta.hat)
 #> [1] 583
 ```
 
@@ -550,11 +551,11 @@ replace the integral with a sum over a large number of draws from the
 joint distribution of ${\widehat{T}}_{n + 1}$ and $\widehat{\theta}$ and
 then compute the empirical quantiles.
 
-The function `pred` takes as arguments `x`, in this case an `mle`
+The function `pred` takes as arguments `x`, in this case an `mle_fit`
 object, and a sampler for the distribution of the random variable of
 interest, in this case `rweibull` (the sampler for the normal
 distribution). The sampler must be compatible with the output of
-`point(x)`, whether that output be a scalar or a vector. Here is how we
+`params(x)`, whether that output be a scalar or a vector. Here is how we
 compute the PI for ${\widehat{T}}_{n + 1}$:
 
 ``` r

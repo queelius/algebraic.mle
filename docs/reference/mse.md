@@ -7,7 +7,7 @@ value.
 ## Usage
 
 ``` r
-mse(x, theta)
+mse(x, theta, ...)
 ```
 
 ## Arguments
@@ -20,6 +20,21 @@ mse(x, theta)
 
   the true parameter value
 
+- ...:
+
+  additional arguments passed to methods
+
 ## Value
 
 The mean squared error (matrix or scalar).
+
+## Examples
+
+``` r
+fit <- mle(theta.hat = c(mu = 5, sigma2 = 4),
+  sigma = diag(c(0.04, 0.32)), loglike = -120, nobs = 100L)
+mse(fit, theta = c(mu = 5, sigma2 = 4))
+#>      [,1] [,2]
+#> [1,] 0.04 0.00
+#> [2,] 0.00 0.32
+```

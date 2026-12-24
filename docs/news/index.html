@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">algebraic.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,67 @@
       <small>Source: <a href="https://github.com/queelius/algebraic.mle/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.1.0" id="algebraicmle-210">algebraic.mle 2.1.0<a class="anchor" aria-label="anchor" href="#algebraicmle-210"></a></h2>
+<p>This version corrects several wrong standard errors. Recompute any result that one of the first four items applies to.</p>
+<ul><li>Standard errors no longer collapse when parameters have very different sizes. <code><a href="../reference/mle_numerical.html">mle_numerical()</a></code>, <code><a href="../reference/combine.html">combine()</a></code> and <code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap()</a></code> inverted the information matrix with <code><a href="https://rdrr.io/pkg/MASS/man/ginv.html" class="external-link">MASS::ginv()</a></code>, which treated the smaller directions as zero. For a Weibull fit with shape 2 and scale 1e5 the standard error of the scale could be reported as about 2e-06 instead of 4488, and <code><a href="../reference/combine.html">combine()</a></code> could return a shape of 0.</li>
+<li>
+<code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap()</a></code> now uses the delta method by default. The default used to be a Monte Carlo estimate, although the function was described as the delta method. It varied between calls and could be much too large in small samples. If you reported a delta-method standard error without <code>method = "delta"</code>, recompute it. Monte Carlo is still there as <code>method = "mc"</code>. Add it to calls that pass <code>n</code>, to functions that are not differentiable, and to bootstrap fits if you want <code>g</code> applied to the replicates.</li>
+<li>
+<code>rmap(method = "delta")</code> was wrong, without a warning, for parameters below about 2e-5, such as a failure rate per hour. For <code>1 / rate</code> at a rate of 1.7e-5 the standard error was 3.5 times too large. It was also wrong for parameters above about 1e6 times their standard error, such as a time in Unix seconds. The steps of the numerical derivative now follow the size of each parameter and its standard error.</li>
+<li>
+<code><a href="../reference/combine.html">combine()</a></code> now weights an estimate by the covariance you supplied, if that differs from the inverse of its information matrix. The weights used to come from the information matrix, so they did not agree with <code><a href="../reference/se.html">se()</a></code>. Two estimates 1 and 3, each with a supplied standard error of 1, could combine to 1.02 instead of 2.</li>
+<li>New warning when the data cannot identify some parameters, for example when only the sum of two rates affects the likelihood. Their standard errors were, and still are, far too small. <code><a href="../reference/mle_numerical.html">mle_numerical()</a></code> and <code><a href="../reference/combine.html">combine()</a></code> now name these parameters in a warning of class <code>unidentified_parameters</code>. Combinations that are identified, such as the sum, still have the right variance. If nothing is identified, the covariance is now <code>NA</code> instead of 0. See <code><a href="../reference/mle_numerical.html">?mle_numerical</a></code>, which also lists the other causes of this warning.</li>
+<li>A Hessian with the wrong sign, such as that of a negative log-likelihood, now gives that warning and <code>NA</code> standard errors. It used to give negative variances and an error from <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>.</li>
+<li>New <code><a href="../reference/numerical_fim.html">numerical_fim()</a></code> computes the observed information of any log-likelihood with steps that suit the scale of each parameter.</li>
+<li>
+<code><a href="../reference/combine.html">combine()</a></code> was described as optimal and unbiased. That holds only when each study is large. If you pooled many small studies, compare with the maximum of the total log-likelihood.</li>
+<li>
+<code>MASS</code> is no longer needed.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.0.3" id="algebraicmle-203">algebraic.mle 2.0.3<a class="anchor" aria-label="anchor" href="#algebraicmle-203"></a></h2><p class="text-muted">CRAN release: 2026-10-28</p>
+<ul><li>
+<code><a href="../reference/combine.html">combine()</a></code> now aligns named estimates and their information matrices by parameter name. Incompatible, duplicate, missing, or partially named parameters are rejected rather than silently pooling different quantities. Fully unnamed estimates retain positional matching.</li>
+<li>
+<code>combine(list())</code> now reports that at least one estimate is required.</li>
+<li>
+<code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap()</a></code> now forwards transformation arguments to the transformed point estimate as well as to the variance calculation, for both delta and Monte Carlo methods.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.0.1" id="algebraicmle-201">algebraic.mle 2.0.1<a class="anchor" aria-label="anchor" href="#algebraicmle-201"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-2-0-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-0-1"></a></h3>
+<ul><li>Fixed <code><a href="../reference/pred.html">pred()</a></code> using point estimate instead of random draw for first Monte Carlo sample, breaking the parameter-uncertainty integration</li>
+<li>Fixed <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> ignoring the <code>parm</code> argument. Now honors parameter subsetting by name or index, matching the <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint</a></code> contract.</li>
+<li>Fixed <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> producing NaN without informative error when variance-covariance has negative diagonal (bad Hessian). Now gives actionable error message.</li>
+<li>Fixed <code><a href="../reference/combine.html">combine()</a></code> giving cryptic “non-conformable arrays” error when MLEs have different parameter dimensions. Now validates upfront.</li>
+<li>Fixed <code><a href="../reference/sampler.mle_fit_boot.html">sampler.mle_fit_boot()</a></code> unreachable code branch (<code>length(x$t) == 1</code> is never true for boot objects; corrected to <code>ncol(x$t) == 1L</code>)</li>
+<li>Removed dead <code>stud</code> case in <code><a href="../reference/confint.mle_fit_boot.html">confint.mle_fit_boot()</a></code> switch</li>
+<li>Fixed stale <code>point()</code> references in roxygen and vignette prose (now <code><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params()</a></code>)</li>
+<li>Fixed <code>bias.mle_normal</code> vignette example missing <code>...</code> in method signature</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.0.0" id="algebraicmle-200">algebraic.mle 2.0.0<a class="anchor" aria-label="anchor" href="#algebraicmle-200"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-2-0-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-2-0-0"></a></h3>
+<ul><li><p>S3 class renamed from <code>"mle"</code> to <code>"mle_fit"</code> to resolve name collision with <code><a href="https://rdrr.io/r/stats4/mle.html" class="external-link">stats4::mle</a></code> (S4 class). Subclasses follow: <code>"mle_fit_numerical"</code>, <code>"mle_fit_boot"</code>, <code>"mle_fit_rmap"</code>. Constructor function names (<code><a href="../reference/mle.html">mle()</a></code>, <code><a href="../reference/mle_numerical.html">mle_numerical()</a></code>, <code><a href="../reference/mle_boot.html">mle_boot()</a></code>) are unchanged.</p></li>
+<li><p>Removed <code>aic()</code>, <code>bic()</code>, and <code>loglik_val()</code> generics. Use standard R generics <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> instead. <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> returns a proper <code>"logLik"</code> object with <code>df</code> and <code>nobs</code> attributes, so <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> work automatically via <code>stats::AIC.default</code>.</p></li>
+<li><p>Added <code><a href="../reference/coef.mle_fit.html">coef.mle_fit()</a></code> method delegating to <code><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params()</a></code> for standard R compatibility.</p></li>
+<li><p>Removed <code>mle_weighted()</code> constructor and <code>"mle_weighted"</code> class. Use <code><a href="../reference/combine.html">combine()</a></code> instead — same inverse-variance weighting with better error handling and a variadic API.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="improvements-2-0-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-2-0-0"></a></h3>
+<ul><li>Replaced <code>1:n</code> patterns with <code><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len()</a></code> throughout to avoid edge-case bugs</li>
+<li>Vectorized PI computation in <code><a href="../reference/pred.html">pred()</a></code>
+</li>
+<li>Modernized package documentation (<code>"_PACKAGE"</code> sentinel)</li>
+<li>Cleaned up <code>fixing/</code> directory (removed dead experimental code)</li>
+<li>Integer coercion for <code>n</code> parameter in <code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap()</a></code>
+</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.2.0" id="algebraicmle-120">algebraic.mle 1.2.0<a class="anchor" aria-label="anchor" href="#algebraicmle-120"></a></h2>
 <div class="section level3">
@@ -76,7 +137,7 @@
 <ul><li>Parameter extraction (<code>params</code>, <code>nparams</code>)</li>
 <li>Variance-covariance (<code>vcov</code>, <code>se</code>)</li>
 <li>Confidence intervals (<code>confint</code>)</li>
-<li>Model comparison (<code>aic</code>, <code>loglik_val</code>)</li>
+<li>Model comparison (<code>AIC</code>, <code>logLik</code>)</li>
 <li>Bias and MSE estimation (<code>bias</code>, <code>mse</code>)</li>
 <li>Fisher information (<code>observed_fim</code>)</li>
 <li>Sampling from MLE distribution (<code>sampler</code>)</li>

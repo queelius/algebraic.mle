@@ -11,13 +11,13 @@ Source:
 [`inst/CITATION`](https://github.com/queelius/algebraic.mle/blob/HEAD/inst/CITATION)
 
 Towell A (2026). *algebraic.mle: Algebraic Maximum Likelihood
-Estimators*. R package version 1.2.0,
+Estimators*. R package version 2.1.0,
 <https://cran.r-project.org/package=algebraic.mle>.
 
     @Manual{,
       title = {algebraic.mle: Algebraic Maximum Likelihood Estimators},
       author = {Alexander Towell},
       year = {2026},
-      note = {R package version 1.2.0},
+      note = {R package version 2.1.0},
       url = {https://cran.r-project.org/package=algebraic.mle},
     }

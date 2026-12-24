@@ -38,12 +38,15 @@ Typical local workflow uses `devtools`:
 
 ## Testing Guidelines
 
-There is currently **no** `tests/` directory. Treat
+Run the testthat suite with
+[`devtools::test()`](https://devtools.r-lib.org/reference/test.html)
+(edition 3 is configured in `DESCRIPTION`). Tests live in
+`tests/testthat/test-*.R`. Add regression tests for changes to estimator
+composition, parameter identity, and uncertainty propagation. Use
 [`devtools::check()`](https://devtools.r-lib.org/reference/check.html)
-plus vignette execution as the primary validation path.
-
-If adding unit tests, prefer `testthat` (edition 3 is configured in
-`DESCRIPTION`) with `tests/testthat/test-*.R`.
+to exercise package installation, examples, and vignettes before
+release; inspect coverage with
+[`covr::package_coverage()`](https://covr.r-lib.org/reference/package_coverage.html).
 
 ## Commit & Pull Request Guidelines
 

@@ -1,20 +1,19 @@
 # Statistics and characteristics of the MLE
 
-[![GPL-3
-License](https://img.shields.io/badge/license-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-
-`algebraic.mle` is an R package that provides an algebra over Maximum
-Likelihood Estimators (MLEs). These estimators possess many desirable,
-well-defined statistical properties which the package helps you
-manipulate and utilize.
+`algebraic.mle` provides an algebra over maximum likelihood estimators
+(MLEs). Under regularity conditions, any MLE is asymptotically normal
+with variance given by the inverse Fisher information. The package
+exploits this structure with operations for composition (`joint`,
+`combine`), transformation (`rmap`), and bridging to distribution
+algebra (`as_dist`).
 
 ## Installation
 
-The R package `algebraic.mle` can be installed from GitHub by using the
-devtools package in R:
-
 ``` r
-install.packages("devtools")
+# From CRAN
+install.packages("algebraic.mle")
+
+# Development version from GitHub
 devtools::install_github("queelius/algebraic.mle")
 ```
 
@@ -48,7 +47,7 @@ fit_normal <- function(data) {
         theta.hat = par.hat,
         loglike = loglik(par.hat, data),
         score = numDeriv::grad(func = loglik, x = par.hat, data = data),
-        sigma = MASS::ginv(-H),
+        sigma = solve(-H),
         info = -H,
         obs = NULL,
         nobs = length(data),
@@ -56,11 +55,9 @@ fit_normal <- function(data) {
 }
 ```
 
-As you can see, we return an `mle` object, and then we give it a
-sub-class `mle_normal` (it is also a subclass of `mle` and
-`algebraic.dist`’s `dist`) so we can specialize some of the methods for
-MLE of the normal distribution, e.g., `bias.mle_normal` which we show
-later.
+As you can see, we return an `mle_fit` object, and then we give it a
+sub-class `mle_normal` so we can specialize some of the methods for MLE
+of the normal distribution, e.g., `bias.mle_normal` which we show later.
 
 ## Monte-carlo (MC) simulation of the sampling distribution of the MLE
 
@@ -700,7 +697,7 @@ a large number of draws from the joint distribution of
 ${\widehat{X}}_{n + 1}$ and $\widehat{\theta}$ and then compute the
 empirical quantiles.
 
-The function `pred` takes as arguments `x`, in this case an `mle`
+The function `pred` takes as arguments `x`, in this case an `mle_fit`
 object, and a sampler for the distribution of the random variable of
 interest, in this case `rnorm` (the sampler for the normal
 distribution). The sampler must be compatible with the parameter value
@@ -730,13 +727,12 @@ is a bit smaller than ${\widehat{X}}_{n + 1}$, which is what we
 expected. Of course, for sufficiently large sample sizes, they will
 converge to the same quantiles.
 
-## Weighted MLE: a weighted sum of maximum likelihood estimators
+## Combining Independent MLEs
 
 Since the variance-covariance of an MLE is inversely proportional to the
-FIM that the MLE is defined with respect to, we can combine multiple
-MLEs of $\theta$, each of which may be defined with respect to a
-different kind of sample, to arrive at the MLE that incorporates the
-Fisher information in all of those samples.
+FIM, we can combine multiple independent MLEs of the same $\theta$ —
+each estimated from a different sample — into a single MLE that
+incorporates the Fisher information from all samples.
 
 Consider $k$ mutually independent MLEs of parameter $\theta$,
 ${\widehat{\theta}}_{1},\ldots,{\widehat{\theta}}_{k}$, where
@@ -749,16 +745,18 @@ which, asymptotically, has an expected value of $\theta$ and a
 variance-covariance of
 $\left( \sum_{j = 1}^{k}I_{j}(\theta) \right)^{- 1}$.
 
-To evaluate the performance of the weighted MLE, we generate a sample of
-$N = 1000$ observations from $\mathcal{N}(\theta)$ and compute the MLE
-for the observed sample, denoted by $\widehat{\theta}$.
+To evaluate the performance of
+[`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md),
+we generate a sample of $N = 100$ observations from
+$\mathcal{N}(\theta)$ and compute the MLE for the observed sample,
+denoted by $\widehat{\theta}$.
 
 We then divide the observed sample into $r = 5$ sub-samples, each of
-size $N/r = 100$, and compute the MLE for each sub-sampled, denoted by
+size $N/r = 20$, and compute the MLE for each sub-sample, denoted by
 $\theta^{(1)},\ldots,\theta^{(r)}$.
 
-Finally, we do a weighted combination these MLEs to form the weighted
-MLE, denoted by $\theta_{w}$:
+Finally, we combine these MLEs via inverse-variance weighting to form
+the combined MLE, denoted by $\theta_{w}$:
 
 ``` r
 N <- 100
@@ -769,16 +767,17 @@ mles.sub <- list(length = r)
 for (i in 1:r)
     mles.sub[[i]] <- fit_normal(samp.sub[i,])
 
-mle.wt <- mle_weighted(mles.sub)
+mle.wt <- combine(mles.sub)
 mle <- fit_normal(samp)
 ```
 
-We show the results in the following R code. First, we show the weighted
-MLE and its MSE:
+We show the results in the following R code. First, we show the combined
+MLE and its variance-covariance:
 
 ``` r
 params(mle.wt)
-#> [1] 1.221 0.778
+#>    mu   var 
+#> 1.221 0.778
 vcov(mle.wt)
 #>                    [,1]               [,2]
 #> [1,] 0.0080147769950214 0.0000000000000257
@@ -797,10 +796,10 @@ vcov(mle)
 #> [2,] 0.0000000000000244 0.0149328747769700
 ```
 
-Unfortuantely, $\widehat{\theta}$ is a much better estimator of $\theta$
+Unfortunately, $\widehat{\theta}$ is a much better estimator of $\theta$
 than ${\widehat{\theta}}_{w}$. According to theory, they should be
 identical, but in practice, there may be issues like numerical
-instability that cause the weighted MLE to perform poorly.
+instability that cause the combined MLE to perform poorly.
 
 We are in fact using numerical differentiation to compute the FIM, which
 may be a source of error. We can try to improve the accuracy of the FIM

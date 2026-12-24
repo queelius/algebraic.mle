@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">algebraic.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -143,7 +143,7 @@ Weibull and the Normal distributions, and compare the results.</p>
 </h2>
 <p>We will use maximum likelihood estimation (MLE) to estimate the
 parameters of both the Weibull and the Normal, and then wrap these
-estimates into an <code>mle</code> object provided by
+estimates into an <code>mle_fit</code> object provided by
 <code>algebraic.mle</code> package:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_normal</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -156,7 +156,7 @@ estimates into an <code>mle</code> object provided by
 <span>    <span class="fu"><a href="../reference/mle.html">mle</a></span><span class="op">(</span>theta.hat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mu.hat</span>, <span class="va">sigma2.hat</span><span class="op">)</span>,</span>
 <span>        loglike <span class="op">=</span> <span class="fu">loglik</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mu.hat</span>, <span class="va">sigma2.hat</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>        score <span class="op">=</span> <span class="fu">numDeriv</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/numDeriv/man/grad.html" class="external-link">grad</a></span><span class="op">(</span><span class="va">loglik</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mu.hat</span>, <span class="va">sigma2.hat</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        sigma <span class="op">=</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/ginv.html" class="external-link">ginv</a></span><span class="op">(</span><span class="va">H</span><span class="op">)</span>,</span>
+<span>        sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="va">H</span><span class="op">)</span>,</span>
 <span>        info <span class="op">=</span> <span class="va">H</span>,</span>
 <span>        obs <span class="op">=</span> <span class="va">data</span>,</span>
 <span>        nobs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>,</span>
@@ -179,14 +179,14 @@ estimates into an <code>mle</code> object provided by
 <span></span>
 <span>    <span class="fu"><a href="../reference/mle.html">mle</a></span><span class="op">(</span>theta.hat <span class="op">=</span> <span class="va">sol</span><span class="op">$</span><span class="va">par</span>,</span>
 <span>        loglike <span class="op">=</span> <span class="va">sol</span><span class="op">$</span><span class="va">value</span>,</span>
-<span>        sigma <span class="op">=</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/ginv.html" class="external-link">ginv</a></span><span class="op">(</span><span class="op">-</span><span class="va">sol</span><span class="op">$</span><span class="va">hessian</span><span class="op">)</span>,</span>
+<span>        sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="op">-</span><span class="va">sol</span><span class="op">$</span><span class="va">hessian</span><span class="op">)</span>,</span>
 <span>        info <span class="op">=</span> <span class="op">-</span><span class="va">sol</span><span class="op">$</span><span class="va">hessian</span>,</span>
 <span>        obs <span class="op">=</span> <span class="va">data</span>,</span>
 <span>        nobs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>,</span>
 <span>        superclasses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mle_weibull"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">bias.mle_normal</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">theta</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">bias.mle_normal</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">theta</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">theta</span><span class="op">)</span><span class="op">)</span></span>
 <span>        <span class="va">theta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">-</span><span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
@@ -422,8 +422,8 @@ in R with:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(\theta)</annotation></semantics></math>
 using both methods:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">g.mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">theta.weibull</span>,<span class="va">g</span>,n<span class="op">=</span><span class="fl">100000L</span><span class="op">)</span></span>
-<span><span class="va">g.delta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">theta.weibull</span>,<span class="va">g</span>,method<span class="op">=</span><span class="st">"delta"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">g.mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">theta.weibull</span>,<span class="va">g</span>,method<span class="op">=</span><span class="st">"mc"</span>,n<span class="op">=</span><span class="fl">100000L</span><span class="op">)</span></span>
+<span><span class="va">g.delta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">theta.weibull</span>,<span class="va">g</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">g.mc</span><span class="op">)</span>, digits<span class="op">=</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       [,1]  [,2]  [,3]  [,4]</span></span>
 <span><span class="co">#&gt; [1,] 0.095 0.142 0.095 0.143</span></span>
@@ -440,15 +440,14 @@ using both methods:</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="weighted-mle-a-weighted-sum-of-mles">Weighted MLE: A Weighted Sum of MLEs<a class="anchor" aria-label="anchor" href="#weighted-mle-a-weighted-sum-of-mles"></a>
+<h2 id="combining-independent-mles">Combining Independent MLEs<a class="anchor" aria-label="anchor" href="#combining-independent-mles"></a>
 </h2>
 <p>Since the variance-covariance of an MLE is inversely proportional to
-the Fisher information that the MLE is defined with respect to, we can
-combine multiple MLEs of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>,
-each of which may be defined with respect to a different kind of sample,
-to arrive at the MLE that incorporates the Fisher information in all of
-those samples.</p>
+the Fisher information, we can combine multiple independent MLEs of the
+same
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+— each estimated from a different sample — into a single MLE that
+incorporates the Fisher information from all samples.</p>
 <p>Consider
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
 mutually independent MLEs of parameter
@@ -472,9 +471,9 @@ and a variance-covariance of
 <h3 id="example-2">Example 2<a class="anchor" aria-label="anchor" href="#example-2"></a>
 </h3>
 <p>For this example, we use the normal fit.</p>
-<p>To evaluate the performance of the weighted MLE, we generate a sample
-of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">N=1000</annotation></semantics></math>
+<p>To evaluate the performance of <code><a href="../reference/combine.html">combine()</a></code>, we generate a
+sample of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N=500</annotation></semantics></math>
 observations from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒩</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{N}(\theta)</annotation></semantics></math>
 and compute the MLE for the observed sample, denoted by
@@ -483,10 +482,10 @@ and compute the MLE for the observed sample, denoted by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">r=5</annotation></semantics></math>
 sub-samples, each of size
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>/</mi><mi>r</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">N/r=100</annotation></semantics></math>,
-and compute the MLE for each sub-sampled, denoted by
+and compute the MLE for each sub-sample, denoted by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>,</mo><mi>…</mi><mo>,</mo><msup><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">\theta^{(1)},\ldots,\theta^{(r)}</annotation></semantics></math>.</p>
-<p>Finally, we do a weighted combination these MLEs to form the weighted
-MLE, denoted by
+<p>Finally, we combine these MLEs via inverse-variance weighting to form
+the combined MLE, denoted by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>w</mi></msub><annotation encoding="application/x-tex">\theta_w</annotation></semantics></math>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">500</span></span>
@@ -497,10 +496,10 @@ MLE, denoted by
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">r</span><span class="op">)</span></span>
 <span>    <span class="va">mles.sub</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu">fit_normal</span><span class="op">(</span><span class="va">samp.sub</span><span class="op">[</span><span class="va">i</span>,<span class="op">]</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">mle.wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mle_weighted.html">mle_weighted</a></span><span class="op">(</span><span class="va">mles.sub</span><span class="op">)</span></span>
+<span><span class="va">mle.wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/combine.html">combine</a></span><span class="op">(</span><span class="va">mles.sub</span><span class="op">)</span></span>
 <span><span class="va">mle</span> <span class="op">&lt;-</span> <span class="fu">fit_normal</span><span class="op">(</span><span class="va">samp</span><span class="op">)</span></span></code></pre></div>
 <p>We show the results in the following R code. First, we show the
-weighted MLE and its MSE:</p>
+combined MLE and its MSE:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/params.html" class="external-link">params</a></span><span class="op">(</span><span class="va">mle.wt</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1.98 8.71</span></span>
@@ -543,10 +542,10 @@ and returns the MLE of the parameters and then pass it to
 <p>We already printed out the <code>theta.boot</code> object, which
 provided a lot of information about it, but we can obtain specified
 statistics from the Bootstrap MLE using the standard interface in
-<code>algorithmic.mle</code>, e.g.:</p>
+<code>algebraic.mle</code>, e.g.:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">theta.boot</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Maximum likelihood estimator of type mle_boot is normally distributed.</span></span>
+<span><span class="co">#&gt; Maximum likelihood estimator of type mle_fit_boot is normally distributed.</span></span>
 <span><span class="co">#&gt; The estimates of the parameters are given by:</span></span>
 <span><span class="co">#&gt; [1] 1.95 9.27</span></span>
 <span><span class="co">#&gt; The standard error is  0.153 0.501 .</span></span>
@@ -647,9 +646,9 @@ is the number of parameters in the model. The AIC is a measure of the
 tradeoff between the goodness of fit and the complexity of the
 model.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/aic.html">aic</a></span><span class="op">(</span><span class="va">theta.weibull</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">theta.weibull</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 573</span></span>
-<span><span class="fu"><a href="../reference/aic.html">aic</a></span><span class="op">(</span><span class="va">theta.hat</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">theta.hat</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 583</span></span></code></pre></div>
 <p>A lower AIC value indicates a better fit. Thus, according to this
 measure, the Weibull distribution is the better fit.</p>
@@ -718,11 +717,12 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>θ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\theta</annotation></semantics></math>
 and then compute the empirical quantiles.</p>
 <p>The function <code>pred</code> takes as arguments <code>x</code>, in
-this case an <code>mle</code> object, and a sampler for the distribution
-of the random variable of interest, in this case <code>rweibull</code>
-(the sampler for the normal distribution). The sampler must be
-compatible with the output of <code>point(x)</code>, whether that output
-be a scalar or a vector. Here is how we compute the PI for
+this case an <code>mle_fit</code> object, and a sampler for the
+distribution of the random variable of interest, in this case
+<code>rweibull</code> (the sampler for the normal distribution). The
+sampler must be compatible with the output of <code>params(x)</code>,
+whether that output be a scalar or a vector. Here is how we compute the
+PI for
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>T</mi><mo accent="true">̂</mo></mover><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">\hat{T}_{n+1}</annotation></semantics></math>:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pred.html">pred</a></span><span class="op">(</span>x<span class="op">=</span><span class="va">theta.hat</span>, samp<span class="op">=</span><span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">=</span><span class="fl">1</span>, <span class="va">theta</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>,<span class="va">theta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,<span class="va">theta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>

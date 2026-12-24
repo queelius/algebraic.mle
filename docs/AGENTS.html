@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">algebraic.mle</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,8 +81,7 @@
 </ul></div>
 <div class="section level2">
 <h2 id="testing-guidelines">Testing Guidelines<a class="anchor" aria-label="anchor" href="#testing-guidelines"></a></h2>
-<p>There is currently <strong>no</strong> <code>tests/</code> directory. Treat <code><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">devtools::check()</a></code> plus vignette execution as the primary validation path.</p>
-<p>If adding unit tests, prefer <code>testthat</code> (edition 3 is configured in <code>DESCRIPTION</code>) with <code>tests/testthat/test-*.R</code>.</p>
+<p>Run the testthat suite with <code><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">devtools::test()</a></code> (edition 3 is configured in <code>DESCRIPTION</code>). Tests live in <code>tests/testthat/test-*.R</code>. Add regression tests for changes to estimator composition, parameter identity, and uncertainty propagation. Use <code><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">devtools::check()</a></code> to exercise package installation, examples, and vignettes before release; inspect coverage with <code><a href="https://covr.r-lib.org/reference/package_coverage.html" class="external-link">covr::package_coverage()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="commit--pull-request-guidelines">Commit &amp; Pull Request Guidelines<a class="anchor" aria-label="anchor" href="#commit--pull-request-guidelines"></a></h2>
