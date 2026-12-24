@@ -100,18 +100,15 @@ log-likelihood instead if you have it. See `?combine`.
 ### `rmap()`: transform an estimate
 
 The MLE of any smooth function of the parameters is the function applied
-to the MLE (invariance property). With `method = "delta"`, `rmap()`
-propagates uncertainty through the Jacobian. The default,
-`method = "mc"`, simulates instead, so its standard errors vary between
-calls and can be too large for steep functions:
+to the MLE (invariance property). `rmap()` propagates uncertainty with
+the delta method, through the Jacobian:
 
 ``` r
 # MLE for an exponential rate
 fit_exp <- mle(theta.hat = c(lambda = 2.0), sigma = matrix(0.08), nobs = 50L)
 
 # Transform rate to mean lifetime: E[T] = 1/lambda
-mean_life <- rmap(fit_exp, function(theta) c(mean_life = 1 / theta[1]),
-                  method = "delta")
+mean_life <- rmap(fit_exp, function(theta) c(mean_life = 1 / theta[1]))
 params(mean_life)
 #> mean_life 
 #>       0.5
@@ -121,6 +118,10 @@ confint(mean_life)
 #>                2.5%     97.5%
 #> mean_life 0.3614096 0.6385904
 ```
+
+Use `method = "mc"` for functions that are not differentiable. It
+simulates, so its standard errors vary between calls and can be too
+large for steep functions.
 
 ### `as_dist()` — bridge to distribution algebra
 
@@ -170,11 +171,11 @@ Draw samples from the asymptotic distribution:
 samp <- sampler(fit)
 head(samp(5))
 #>          [,1]     [,2]
-#> [1,] 4.974709 3.898895
-#> [2,] 4.932874 4.659085
-#> [3,] 5.165902 3.358164
-#> [4,] 5.197486 4.197600
-#> [5,] 5.215156 3.635543
+#> [1,] 4.938099 3.310449
+#> [2,] 5.099824 4.322167
+#> [3,] 5.179312 3.244545
+#> [4,] 4.754971 2.465227
+#> [5,] 4.736080 3.653720
 ```
 
 ## Creating MLE objects

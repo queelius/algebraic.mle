@@ -44,12 +44,16 @@ The combined estimator has:
   \item \code{nobs}: sum of individual sample sizes
 }
 
-When the Fisher information matrix is not directly available but the
-variance-covariance matrix is, the FIM is computed as \code{ginv(vcov)}.
-If an estimate has both, only the information matrix is used. So a covariance
-that is not the inverse of the information, such as a robust one, appears in
-\code{se()} but does not affect the weights. To weight by a covariance, build
-the estimate with \code{mle(theta.hat, sigma)} and leave \code{info} out.
+Here \eqn{I_i} is the information matrix of estimate \eqn{i}, or the inverse of
+its covariance if it has no information matrix. If it has both and they
+disagree, for example because you supplied a robust covariance, the covariance
+is used, so that the weights agree with \code{se()}. The exception is a
+singular covariance, which is used only if there is no information matrix.
+
+If the pooled information has none in some direction, there is a warning of
+class \code{unidentified_parameters}, as in \code{\link{mle_numerical}}. The
+pooled estimates of the parameters it names are then arbitrary, and so are
+their standard errors. Only combinations that the studies identify can be used.
 
 Named parameter vectors are matched by name, with each information matrix
 reordered along both axes to match. All estimates must have the same set of

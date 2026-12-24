@@ -30,6 +30,20 @@ test_that("rmap delta method preserves nobs", {
   expect_equal(nobs(g_mle), 42L)
 })
 
+test_that("the default standard error is exact for parameters of any size", {
+  # 1 / rate with a relative standard error of 0.1
+  for (rate in c(1e-9, 1.7e-5, 1, 1e6)) {
+    fit <- mle(theta.hat = c(rate = rate), sigma = matrix((rate / 10)^2))
+    expect_equal(se(rmap(fit, function(theta) 1 / theta)) * rate, 0.1)
+  }
+  # An estimate of 0 has no size of its own: g is nearly linear within one se
+  for (unit in c(1e-9, 1e9)) {
+    fit <- mle(theta.hat = c(mu = 0), sigma = matrix((unit / 100)^2))
+    g <- function(theta) unit * atan(theta / unit)
+    expect_equal(se(rmap(fit, g)) / unit, 0.01)
+  }
+})
+
 ## ── Monte Carlo method ────────────────────────────────────────────────────
 
 test_that("rmap MC method transforms point estimate", {

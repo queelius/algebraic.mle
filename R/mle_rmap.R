@@ -4,30 +4,35 @@
 #' then under the right conditions, asymptotically, `g(x)` is normally
 #' distributed,
 #'     g(x) ~ normal(g(params(x)),sigma)
-#' where `sigma` is the variance-covariance of `f(x)`
+#' where `sigma` is the variance-covariance of `g(x)`
 #'
-#' We provide two different methods for estimating the
-#' variance-covariance of `f(x)`:
-#'     method = "delta" -> delta method
-#'     method = "mc" -> monte carlo method
+#' There are two methods for estimating the variance-covariance of `g(x)`.
 #'
-#' The default is Monte Carlo. It draws `n` parameter vectors from the normal
-#' approximation and takes the variance of `g` over them, so the standard error
-#' changes from call to call. It can also be far too large when `g` is steep near
-#' the estimate. For an exponential rate estimated from 16 lifetimes, the
-#' standard error of `1 / rate` should be 0.125, but half of all calls give more
-#' than 0.18 and some more than 1, because a few draws are close to 0. Use
-#' `method = "delta"` for smooth functions.
+#' `method = "delta"`, the default, is the delta method: `J V t(J)`, where `V` is
+#' `vcov(x)` and `J` is the Jacobian of `g` at the estimate. It gives the same
+#' answer every time. `g` must be differentiable there, and close to linear within
+#' a few standard errors for the result to be accurate.
+#'
+#' `method = "mc"` is Monte Carlo. It draws `n` parameter vectors with
+#' `sampler(x)` and takes the variance of `g` over them, so the standard error
+#' changes from call to call. The draws come from the normal approximation, or
+#' from the bootstrap replicates if `x` is an `mle_fit_boot`. Use it when `g` is not
+#' differentiable. It can be far too large when `g` is steep near the estimate. For
+#' a rate of 2 estimated from 16 exponential lifetimes, the standard error of
+#' `1 / rate` should be 0.125, but half of all calls give more than 0.18 and some
+#' more than 1, because a few draws are close to 0.
 #'
 #' @param x an `mle_fit` object
-#' @param g a deterministic, differentiable function mapping a numeric parameter
-#'   vector to a numeric vector. The Jacobian is computed numerically via
-#'   \code{numDeriv::jacobian} when \code{method = "delta"}.
+#' @param g a deterministic function mapping a numeric parameter vector to a
+#'   numeric vector. The vector it receives has no names, so refer to parameters
+#'   by position. For \code{method = "delta"} it must be differentiable: the
+#'   Jacobian is computed by \code{numDeriv::jacobian}, with steps relative to the
+#'   size of each parameter.
 #' @param ... additional arguments to pass to the `g` function
-#' @param n number of samples to take to estimate distribution of `g(x)` if
-#'         `method == "mc"`.
-#' @param method method to use to estimate distribution of `g(x)`,
-#'               "mc" (the default) or "delta".
+#' @param n number of samples to take if `method = "mc"`. The delta method does not
+#'         use it.
+#' @param method method for the variance-covariance, `"delta"` (the default) or
+#'               `"mc"`.
 #' @return An \code{mle_fit} object of class \code{mle_fit_rmap} representing the
 #'   transformed MLE with variance estimated by the specified method.
 #' @examples
@@ -42,9 +47,9 @@
 #' )
 #'
 #' # Transform: compute MLE of standard deviation (sqrt of variance)
-#' # Using delta method
+#' # Using the delta method, the default
 #' g <- function(theta) sqrt(theta[2])
-#' sd_mle <- rmap(fit, g, method = "delta")
+#' sd_mle <- rmap(fit, g)
 #' params(sd_mle)
 #' se(sd_mle)
 #' @importFrom stats cov vcov nobs
@@ -52,7 +57,7 @@
 #' @importFrom algebraic.dist rmap sampler params
 #' @export
 rmap.mle_fit <- function(x, g, ...,
-    n = 1000, method = c("mc", "delta")) {
+    n = 1000, method = c("delta", "mc")) {
     stopifnot(is.numeric(n), n > 0, is_mle(x), is.function(g))
     n <- as.integer(n)
 
@@ -66,13 +71,31 @@ rmap.mle_fit <- function(x, g, ...,
         for (i in seq_len(n)) g_samp[i, ] <- g(samp[i, ], ...)
         g_sigma <- cov(g_samp)
     } else {
-        J <- jacobian(func = g, x = theta, ...)
-        g_sigma <- J %*% vcov(x) %*% t(J)
+        V <- vcov(x)
+        if (is.null(V)) {
+            stop("rmap() needs a variance-covariance matrix, and `x` has none.")
+        }
+        V <- as.matrix(V)
+        J <- scaled_jacobian(function(theta) g(theta, ...), theta, V)
+        g_sigma <- J %*% V %*% t(J)
     }
 
     mle(theta.hat = g(theta, ...),
         sigma = g_sigma,
-        info = scaled_ginv(g_sigma),
+        info = if (!anyNA(g_sigma)) scaled_ginv(g_sigma),
         nobs = nobs(x),
         superclasses = "mle_fit_rmap")
+}
+
+# numDeriv::jacobian steps by 1e-4 of a parameter, but by a fixed 1e-4 when the
+# parameter is below about 2e-5, which is far too large for a failure rate per
+# hour. So differentiate relative to the size of each parameter. A parameter that
+# is zero, or so far below its standard error that only rounding separates it
+# from zero, has no size of its own: use its standard error.
+scaled_jacobian <- function(f, theta, V) {
+    se <- sqrt(pmax(diag(V), 0))
+    se[!is.finite(se)] <- 0
+    size <- ifelse(abs(theta) > 1e-7 * se, abs(theta), se)
+    size[size == 0] <- 1
+    sweep(jacobian(function(z) f(z * size), theta / size), 2L, size, "/")
 }

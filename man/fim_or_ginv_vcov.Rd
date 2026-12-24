@@ -2,7 +2,7 @@
 % Please edit documentation in R/combine.R
 \name{fim_or_ginv_vcov}
 \alias{fim_or_ginv_vcov}
-\title{Extract FIM from an MLE, falling back to ginv(vcov).}
+\title{Information matrix that agrees with the covariance of an MLE.}
 \usage{
 fim_or_ginv_vcov(m)
 }
@@ -13,6 +13,7 @@ fim_or_ginv_vcov(m)
 A matrix (FIM).
 }
 \description{
-Extract FIM from an MLE, falling back to ginv(vcov).
+The observed information if the covariance is its inverse, or if there is no
+covariance. Otherwise the inverse of the covariance.
 }
 \keyword{internal}

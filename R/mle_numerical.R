@@ -3,13 +3,34 @@
 #'
 #' @param sol the output of `optim` or `newton_raphson`
 #' @param options list, options that replace or add to what \code{sol} provides:
-#'   \code{hessian}, \code{sigma}, \code{obs} and \code{nobs}. The information
-#'   matrix always comes from the Hessian if there is one, and
-#'   \code{\link{combine}} weights by the information. So a \code{sigma} given
-#'   here changes \code{vcov()} and \code{se()} but not the pooling weights,
-#'   unless \code{hessian = -solve(sigma)} is given as well.
+#'   \code{hessian}, \code{sigma}, \code{obs} and \code{nobs}. If you give a
+#'   \code{sigma}, such as a robust covariance, then \code{vcov()}, \code{se()}
+#'   and the weights in \code{\link{combine}} use it. The information matrix
+#'   returned by \code{\link{observed_fim}} still comes from the Hessian if there
+#'   is one.
 #' @param superclasses list, superclasses to add to the `mle_fit_numerical` object
 #' @return An object of class \code{mle_fit_numerical} (subclass of \code{mle_fit}).
+#' @section Parameters the data cannot identify:
+#' Sometimes the information matrix has no information in some direction, for
+#' example when the likelihood depends only on the sum of two rates. The
+#' covariance is then a pseudo-inverse. Combinations that the data do identify,
+#' such as that sum, have the right variance. The standard errors of the separate
+#' parameters are far too small, because the pseudo-inverse gives no variance to a
+#' direction where the variance is really infinite. A warning of class
+#' \code{unidentified_parameters} names the parameters involved, also in its field
+#' \code{parameters}. If there is no information in any direction, the covariance
+#' is \code{NA}.
+#'
+#' The same warning can appear when the estimate is not a maximum, when the Hessian
+#' is that of the negative log-likelihood, and when the Hessian is inaccurate.
+#' \code{optim} uses fixed steps of 0.001 by default, which do not suit very large
+#' or very small parameters. In that case pass
+#' \code{options = list(hessian = -numerical_fim(loglik, sol$par))}.
+#'
+#' No warning is not proof that the parameters are identified. Rounding error in
+#' the Hessian can leave a little false information in an empty direction, and the
+#' standard errors are then very large.
+#' @seealso \code{\link{numerical_fim}}
 #' @examples
 #' # Fit exponential distribution using optim
 #' set.seed(123)
@@ -45,7 +66,7 @@ mle_numerical <- function(sol, options = list(), superclasses = NULL) {
         }
     }
     if (is.null(options$sigma) && !is.null(options$hessian)) {
-        options$sigma <- -scaled_ginv(options$hessian)
+        options$sigma <- covariance_from_information(-options$hessian, sol$par)
     }
     sol_mle <- mle(
         theta.hat = sol$par,

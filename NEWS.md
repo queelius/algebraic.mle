@@ -1,25 +1,46 @@
-# algebraic.mle (development version)
+# algebraic.mle 2.1.0
+
+This version corrects several wrong standard errors. Recompute any result that
+one of the first four items applies to.
 
 * Standard errors no longer collapse when parameters have very different sizes.
   `mle_numerical()`, `combine()` and `rmap()` inverted the information matrix
   with `MASS::ginv()`, which treated the smaller directions as zero. For a
   Weibull fit with shape 2 and scale 1e5 the standard error of the scale could be
   reported as about 2e-06 instead of 4488, and `combine()` could return a shape
-  of 0. Recompute any such result you relied on.
+  of 0.
+* `rmap()` now uses the delta method by default. The default used to be a Monte
+  Carlo estimate, although the function was described as the delta method. It
+  varied between calls and could be much too large in small samples. If you
+  reported a delta-method standard error without `method = "delta"`, recompute it.
+  Monte Carlo is still there as `method = "mc"`. Add it to calls that pass `n`, to
+  functions that are not differentiable, and to bootstrap fits if you want `g`
+  applied to the replicates.
+* `rmap(method = "delta")` was wrong, without a warning, for parameters below
+  about 2e-5, such as a failure rate per hour. For `1 / rate` at a rate of 1.7e-5
+  the standard error was 3.5 times too large. The steps of the numerical
+  derivative now follow the size of each parameter.
+* `combine()` now weights an estimate by the covariance you supplied, if that
+  differs from the inverse of its information matrix. The weights used to come
+  from the information matrix, so they did not agree with `se()`. Two estimates
+  1 and 3, each with a supplied standard error of 1, could combine to 1.02
+  instead of 2.
+* New warning when the data cannot identify some parameters, for example when
+  only the sum of two rates affects the likelihood. Their standard errors were,
+  and still are, far too small. `mle_numerical()` and `combine()` now name these
+  parameters in a warning of class `unidentified_parameters`. Combinations that
+  are identified, such as the sum, still have the right variance. If nothing is
+  identified, the covariance is now `NA` instead of 0. See `?mle_numerical`, which
+  also lists the other causes of this warning.
+* A Hessian with the wrong sign, such as that of a negative log-likelihood, now
+  gives that warning and `NA` standard errors. It used to give negative variances
+  and an error from `confint()`.
 * New `numerical_fim()` computes the observed information of any log-likelihood
   with steps that suit the scale of each parameter.
-* The documentation claimed too much for `combine()` and `rmap()`. No results
-  change, but check your own use of these two:
-    * `combine()` was described as optimal and unbiased. That holds only when
-      each study is large. If you pooled many small studies, compare with the
-      maximum of the total log-likelihood.
-    * `rmap()` was described as the delta method, but its default is a Monte Carlo
-      estimate that varies between calls and can be much too large. If you
-      reported a delta-method standard error without `method = "delta"`,
-      recompute it.
-    * `combine()` weights by the information matrix even when you supply a
-      different `sigma`. The help pages now say so and show how to weight by a
-      covariance.
+* `combine()` was described as optimal and unbiased. That holds only when each
+  study is large. If you pooled many small studies, compare with the maximum of
+  the total log-likelihood.
+* `MASS` is no longer needed.
 
 # algebraic.mle 2.0.3
 

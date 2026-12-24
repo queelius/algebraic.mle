@@ -55,7 +55,8 @@ The package uses an S3 class hierarchy with `mle_fit` as the base type:
 
 - **`mle_fit_numerical`**, built by `mle_numerical()` (R/mle_numerical.R): Wrapper for numerical optimization results
   - Wraps `optim()` output into MLE interface
-  - Inverts the Hessian with `scaled_ginv()`, which is safe when parameters differ in scale
+  - Inverts the Hessian with `covariance_from_information()`, which is safe when parameters differ
+    in scale and warns (class `unidentified_parameters`) when a direction has no information
   - Primary constructor for fitting custom models
 
 - **`mle_fit_boot`**, built by `mle_boot()` (R/mle_boot.R): Bootstrap-based MLE for small samples
@@ -65,9 +66,10 @@ The package uses an S3 class hierarchy with `mle_fit` as the base type:
 
 - **`mle_fit_rmap`**, returned by `rmap()` (R/mle_rmap.R): Transformed MLEs via invariance property
   - Implements `g(theta.hat)` for function `g` applied to MLE
-  - Two methods: Monte Carlo (default) or `method = "delta"`. Prefer delta: the default is noisy
-    and can be far too large in small samples
-  - Variance propagation: `J %*% vcov(x) %*% t(J)` where J is Jacobian
+  - Two methods: the delta method (default) or `method = "mc"`, Monte Carlo, for functions that are
+    not differentiable. Monte Carlo is noisy and can be far too large in small samples
+  - Variance propagation: `J %*% vcov(x) %*% t(J)` where J is Jacobian, computed by
+    `scaled_jacobian()` with steps relative to the size of each parameter
 
 ### Generic Methods
 All MLE types support these methods (defined in R/mle.R unless noted):
@@ -75,7 +77,8 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 - `vcov()`, `se()`: Variance-covariance and standard errors
 - `confint()`: Confidence intervals (asymptotic or bootstrap)
 - `logLik()`, `AIC()`, `BIC()`: Model fit statistics
-- `joint()`, `combine()`: Independent parameters side by side; repeated estimates pooled by information
+- `joint()`, `combine()`: Independent parameters side by side; repeated estimates pooled by
+  information, or by the covariance where one was supplied that disagrees with it
 - `bias()`, `mse()`: Bias and mean squared error
 - `sampler()`: Generate sampling function from MLE distribution
 - `obs()`, `nobs()`: Access original data
@@ -99,7 +102,7 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 - Always use `fnscale = -1` in `optim()` control for maximization
 - Always request `hessian = TRUE` to compute variance-covariance
 - The Hessian is the observed Fisher Information Matrix (negative of Hessian at MLE)
-- Variance-covariance: `sigma = -solve(hessian)` (or `-ginv(hessian)` for singular matrices)
+- Variance-covariance: `sigma = -solve(hessian)`, or a pseudo-inverse with a warning if singular
 
 ### Hypothesis Testing
 - Likelihood ratio tests for nested models: `LRT = -2 * (loglik_null - loglik_full)`
@@ -113,8 +116,8 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 
 ### Transformations (rmap)
 - By invariance property: if `theta.hat` is MLE, so is `g(theta.hat)`
-- Delta method: faster, uses Jacobian for variance propagation
-- Monte Carlo: more robust for complex transformations, requires more samples
+- Delta method (default): deterministic, uses the Jacobian for variance propagation
+- Monte Carlo: for functions that are not differentiable, requires more samples
 
 ## Package Structure
 - `R/`: Core implementation files
@@ -142,7 +145,8 @@ All MLE types support these methods (defined in R/mle.R unless noted):
 - **Always** set `fnscale = -1` in `optim()` control (maximization, not minimization)
 - **Always** set `hessian = TRUE` in `optim()` to enable variance estimation
 - Check convergence: `sol$convergence == 0` before wrapping with `mle_numerical()`
-- Invert information matrices with the internal `scaled_ginv()`, not `MASS::ginv()`, which drops small directions
+- Invert information matrices with the internal `covariance_from_information()`, and covariances with
+  `scaled_ginv()`, not `MASS::ginv()`, which drops small directions
 
 ### Model Definition Pattern
 The standard pattern for fitting custom models:

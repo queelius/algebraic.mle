@@ -209,7 +209,7 @@ confint.mle_fit <- function(object, parm = NULL, level = .95,
     V <- vcov(object)
     if (is.null(V)) stop("No variance-covariance matrix available.")
     if (is.matrix(V)) V <- diag(V)
-    if (any(V < 0)) {
+    if (any(V < 0, na.rm = TRUE)) {
         stop("Negative variance estimate detected. The Hessian may be ",
              "unreliable (check convergence or model specification).")
     }

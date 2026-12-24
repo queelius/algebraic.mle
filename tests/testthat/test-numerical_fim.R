@@ -37,7 +37,9 @@ test_that("standard errors survive strongly correlated parameters", {
   to_raw <- rbind(c(1, -200.5, 200.5^2), c(0, 0.1, -40.1), c(0, 0, 0.01))
   raw <- drop(to_raw %*% coef(centered))
   fim <- numerical_fim(function(b) sum(y * (x %*% b) - exp(x %*% b)), raw)
-  fit <- mle_numerical(list(par = raw, value = 0, convergence = 0, hessian = -fim))
+  expect_no_warning(
+    fit <- mle_numerical(list(par = raw, value = 0, convergence = 0, hessian = -fim)),
+    class = "unidentified_parameters")
   expect_equal(se(fit), sqrt(diag(to_raw %*% vcov(centered) %*% t(to_raw))),
                tolerance = 1e-3, ignore_attr = TRUE)
 })

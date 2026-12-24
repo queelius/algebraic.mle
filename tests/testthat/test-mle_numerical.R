@@ -130,3 +130,24 @@ test_that("standard errors and pooled estimates follow a change of units", {
     expect_equal(se(combine(big, big)), se(big) / sqrt(2))
   }
 })
+
+test_that("parameters the data cannot identify are named in a warning", {
+  # Only a + b is identified, with standard error 0.1. Rounding in a numerical
+  # Hessian makes the empty direction slightly negative.
+  noise <- 1e-10
+  info <- diag(c(100, 100, 25))
+  info[1, 2] <- info[2, 1] <- 100 * (1 + noise)
+  result <- list(par = c(a = 1, b = 2, c = 5), value = 0, convergence = 0,
+                 hessian = -info)
+  caught <- expect_warning(fit <- mle_numerical(result),
+                           class = "unidentified_parameters")
+  expect_equal(caught$parameters, c("a", "b"))
+  expect_equal(se(rmap(fit, function(theta) theta[1] + theta[2])), 0.1)
+  expect_equal(se(fit)[3], 0.2, ignore_attr = TRUE)
+  expect_true(all(se(fit) > 0))
+
+  # No information at all must not look like certainty
+  result <- list(par = c(a = 1), value = 0, convergence = 0, hessian = matrix(0))
+  suppressWarnings(fit <- mle_numerical(result), classes = "unidentified_parameters")
+  expect_true(all(is.na(confint(fit))))
+})
