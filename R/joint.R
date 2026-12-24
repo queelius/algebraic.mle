@@ -69,7 +69,6 @@ collect_or_null <- function(mles, extractor) {
 #' @rdname joint
 #' @importFrom algebraic.dist params nparams
 #' @importFrom stats vcov nobs
-#' @importFrom MASS ginv
 #' @export
 joint.mle_fit <- function(x, ...) {
     mles <- c(list(x), list(...))

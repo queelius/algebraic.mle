@@ -43,3 +43,51 @@ confint_from_sigma <- function(sigma, theta, level = .95) {
     ci <- cbind(theta - q * se, theta + q * se)
     label_ci(ci, theta, alpha)
 }
+
+# Pseudo-inverse of an information or covariance matrix that does not depend on
+# the units of the parameters. MASS::ginv drops directions that are small next to
+# the largest one, so on its own it treats a well-estimated shape next to a scale
+# of 1e5 as unidentified and reports almost no uncertainty for it. Rescaling to a
+# unit diagonal first, with a tight tolerance, leaves only real rank deficiency
+# to be dropped, not estimates that are merely strongly correlated. Eigenvalues,
+# unlike the singular values in ginv, have a sign: a slightly negative one is
+# rounding error in a direction without information, and is dropped too.
+#
+# `dropped` holds the dropped directions, one per column, in the rescaled
+# parameters.
+scaled_inverse <- function(m) {
+    m <- as.matrix(m)
+    s <- sqrt(abs(diag(m)))
+    s[!is.finite(s) | s == 0] <- 1
+    e <- eigen(m / outer(s, s), symmetric = TRUE)
+    kept <- e$values > 1e-12 * max(abs(e$values))
+    axes <- e$vectors[, kept, drop = FALSE]
+    list(inverse = axes %*% (t(axes) / e$values[kept]) / outer(s, s),
+         dropped = e$vectors[, !kept, drop = FALSE])
+}
+
+scaled_ginv <- function(m) scaled_inverse(m)$inverse
+
+# Covariance of the estimates `theta` from their information matrix. Warns if
+# there are directions without information, because the pseudo-inverse gives them
+# no variance where it should be infinite.
+covariance_from_information <- function(info, theta) {
+    result <- scaled_inverse(info)
+    p <- length(theta)
+    # leave out loadings that are only rounding error
+    affected <- sqrt(rowSums(result$dropped^2)) > 1e-3
+    if (any(affected)) {
+        labels <- names(theta)
+        if (is.null(labels)) labels <- paste0("param", seq_len(p))
+        warning(warningCondition(
+            paste0("The information matrix has no information in some direction ",
+                   "that involves: ", paste(labels[affected], collapse = ", "),
+                   ". Do not use the standard errors of these parameters. ",
+                   "See help(\"mle_numerical\")."),
+            parameters = labels[affected],
+            class = "unidentified_parameters",
+            call = NULL))
+    }
+    if (ncol(result$dropped) == p) result$inverse[] <- NA_real_
+    result$inverse
+}

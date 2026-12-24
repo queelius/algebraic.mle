@@ -4,22 +4,24 @@
 \alias{rmap.mle_fit}
 \title{Computes the distribution of `g(x)` where `x` is an `mle_fit` object.}
 \usage{
-\method{rmap}{mle_fit}(x, g, ..., n = 1000, method = c("mc", "delta"))
+\method{rmap}{mle_fit}(x, g, ..., n = 1000, method = c("delta", "mc"))
 }
 \arguments{
 \item{x}{an `mle_fit` object}
 
-\item{g}{a deterministic, differentiable function mapping a numeric parameter
-vector to a numeric vector. The Jacobian is computed numerically via
-\code{numDeriv::jacobian} when \code{method = "delta"}.}
+\item{g}{a deterministic function mapping a numeric parameter vector to a
+numeric vector. The vector it receives has no names, so refer to parameters
+by position. For \code{method = "delta"} it must be differentiable: the
+Jacobian is computed by \code{numDeriv::jacobian}, with steps that suit the
+size of each parameter and its standard error.}
 
 \item{...}{additional arguments to pass to the `g` function}
 
-\item{n}{number of samples to take to estimate distribution of `g(x)` if
-`method == "mc"`.}
+\item{n}{number of samples to take if `method = "mc"`. The delta method does not
+use it.}
 
-\item{method}{method to use to estimate distribution of `g(x)`,
-"delta" or "mc".}
+\item{method}{method for the variance-covariance, `"delta"` (the default) or
+`"mc"`.}
 }
 \value{
 An \code{mle_fit} object of class \code{mle_fit_rmap} representing the
@@ -30,13 +32,24 @@ By the invariance property of the MLE, if `x` is an `mle_fit` object,
 then under the right conditions, asymptotically, `g(x)` is normally
 distributed,
     g(x) ~ normal(g(params(x)),sigma)
-where `sigma` is the variance-covariance of `f(x)`
+where `sigma` is the variance-covariance of `g(x)`
 }
 \details{
-We provide two different methods for estimating the
-variance-covariance of `f(x)`:
-    method = "delta" -> delta method
-    method = "mc" -> monte carlo method
+There are two methods for estimating the variance-covariance of `g(x)`.
+
+`method = "delta"`, the default, is the delta method: `J V t(J)`, where `V` is
+`vcov(x)` and `J` is the Jacobian of `g` at the estimate. It gives the same
+answer every time. `g` must be differentiable there, and close to linear within
+a few standard errors for the result to be accurate.
+
+`method = "mc"` is Monte Carlo. It draws `n` parameter vectors with
+`sampler(x)` and takes the variance of `g` over them, so the standard error
+changes from call to call. The draws come from the normal approximation, or
+from the bootstrap replicates if `x` is an `mle_fit_boot`. Use it when `g` is not
+differentiable. It can be far too large when `g` is steep near the estimate. For
+a rate of 2 estimated from 16 exponential lifetimes, the standard error of
+`1 / rate` should be 0.125, but half of all calls give more than 0.18 and some
+more than 1, because a few draws are close to 0.
 }
 \examples{
 # MLE for normal distribution
@@ -50,9 +63,9 @@ fit <- mle(
 )
 
 # Transform: compute MLE of standard deviation (sqrt of variance)
-# Using delta method
+# Using the delta method, the default
 g <- function(theta) sqrt(theta[2])
-sd_mle <- rmap(fit, g, method = "delta")
+sd_mle <- rmap(fit, g)
 params(sd_mle)
 se(sd_mle)
 }

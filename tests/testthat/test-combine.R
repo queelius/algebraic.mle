@@ -133,3 +133,23 @@ test_that("combine rejects an empty collection", {
   expect_error(combine(list()), "at least one")
 })
 
+test_that("combine weights by a covariance that differs from the information", {
+  # The information says 100 to 1, the supplied robust covariances say equal
+  fit <- function(estimate, curvature) {
+    mle_numerical(list(par = c(mu = estimate), value = 0, convergence = 0,
+                       hessian = matrix(-curvature)),
+                  options = list(sigma = matrix(1)))
+  }
+  pooled <- combine(fit(1, 100), fit(3, 1))
+  expect_equal(params(pooled), c(mu = 2))
+  expect_equal(se(pooled), sqrt(1 / 2))
+
+  # A nearly singular covariance no longer holds the precision of the sum
+  info <- 100 * matrix(c(1, 1 - 1e-13, 1 - 1e-13, 1), 2)
+  first <- mle(c(a = 1, b = 2), sigma = solve(info), info = info)
+  second <- mle(c(a = 1.5, b = 1.9), sigma = solve(info), info = info)
+  suppressWarnings(pooled <- combine(first, second),
+                   classes = "unidentified_parameters")
+  expect_equal(sum(params(pooled)), 3.2)
+  expect_equal(sum(vcov(pooled)), 1 / 200)
+})

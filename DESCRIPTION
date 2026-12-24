@@ -1,16 +1,16 @@
 Package: algebraic.mle
 Type: Package
 Title: Algebraic Maximum Likelihood Estimators
-Version: 2.0.3
+Version: 2.1.0
 Authors@R: 
     person("Alexander", "Towell", , "lex@metafunctor.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0001-6443-9897"))
 Description: The maximum likelihood estimator (MLE) is a technology: under
     regularity conditions, any MLE is asymptotically normal with variance given
     by the inverse Fisher information. This package exploits that structure by
     defining an algebra over MLEs. Compose independent estimators into joint
-    MLEs via block-diagonal covariance ('joint'), optimally combine repeated
-    estimates via inverse-variance weighting ('combine'), propagate
-    transformations via the delta method ('rmap'), and bridge to distribution
+    MLEs via block-diagonal covariance ('joint'), combine repeated estimates
+    via inverse-variance weighting ('combine'), propagate transformations via
+    the delta method or simulation ('rmap'), and bridge to distribution
     algebra via conversion to normal or multivariate normal objects ('as_dist').
     Supports asymptotic ('mle', 'mle_numerical') and bootstrap ('mle_boot')
     estimators with a unified interface for inference: confidence intervals,
@@ -22,21 +22,21 @@ License: GPL (>= 3)
 Encoding: UTF-8
 ByteCompile: true
 Imports:
-    algebraic.dist (>= 0.9.1),
+    algebraic.dist (>= 1.1.0),
     stats,
     boot,
     mvtnorm,
-    MASS,
     numDeriv
 RoxygenNote: 7.3.3
 URL: https://github.com/queelius/algebraic.mle,
     https://queelius.github.io/algebraic.mle/
 BugReports: https://github.com/queelius/algebraic.mle/issues
 Suggests:
-    testthat (>= 3.0.0),
+    testthat (>= 3.1.5),
     rmarkdown,
     knitr,
     ggplot2,
+    MASS,
     tibble,
     CDFt
 VignetteBuilder: knitr

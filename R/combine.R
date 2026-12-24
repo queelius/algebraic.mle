@@ -1,8 +1,18 @@
 #' Combine independent MLEs for the same parameter.
 #'
 #' Given multiple independent MLEs that estimate the same parameter \eqn{\theta},
-#' produces an optimally weighted combination using inverse-variance (Fisher
-#' information) weighting.
+#' combines them with inverse-variance (Fisher information) weights.
+#'
+#' These weights are optimal in large samples only. In small studies the
+#' variance is itself estimated from the data, and often moves with the
+#' estimate, so the combined estimate can be biased and its confidence interval
+#' too narrow. More small studies do not help. For example, averaging the
+#' exponential failure rates of 20 studies with 5 lifetimes each gives about 1.7
+#' when the true rate is 2, and the 95\% interval covers the truth about 60\% of
+#' the time. The result also depends on the parameterisation: combining rates
+#' and combining mean lifetimes give different answers. If you have the raw
+#' data, or the log-likelihood of each study, maximise the total log-likelihood
+#' instead.
 #'
 #' The combined estimator has:
 #' \itemize{
@@ -12,8 +22,17 @@
 #'   \item \code{nobs}: sum of individual sample sizes
 #' }
 #'
-#' When the Fisher information matrix is not directly available but the
-#' variance-covariance matrix is, the FIM is computed as \code{ginv(vcov)}.
+#' Here \eqn{I_i} is the information matrix of estimate \eqn{i}, or the inverse of
+#' its covariance if it has no information matrix. If it has both and they
+#' disagree, for example because you supplied a robust covariance, the covariance
+#' is used, so that the weights agree with \code{se()}. The exception is a
+#' singular covariance, which is used only if there is no information matrix.
+#'
+#' If the pooled information has none in some direction, there is a warning of
+#' class \code{unidentified_parameters}, as in \code{\link{mle_numerical}}. The
+#' pooled estimates of the parameters it names are then arbitrary, and so are
+#' their standard errors. Only combinations that the studies identify can be used.
+#'
 #' Named parameter vectors are matched by name, with each information matrix
 #' reordered along both axes to match. All estimates must have the same set of
 #' unique, non-empty parameter names, or all must be unnamed (matched by
@@ -22,7 +41,7 @@
 #'
 #' @param x An \code{mle_fit} object, or a list of \code{mle_fit} objects.
 #' @param ... Additional \code{mle_fit} objects to combine.
-#' @return An \code{mle_fit} object representing the optimally weighted combination.
+#' @return An \code{mle_fit} object representing the weighted combination.
 #' @seealso \code{\link{joint}}
 #' @examples
 #' # Three independent estimates of the same rate
@@ -48,7 +67,6 @@ combine.list <- function(x, ...) {
 }
 
 #' @rdname combine
-#' @importFrom MASS ginv
 #' @importFrom algebraic.dist params nparams
 #' @importFrom stats vcov nobs
 #' @export
@@ -101,7 +119,7 @@ combine_mles <- function(mles) {
     }, mles, orderings)
 
     info_combined <- Reduce(`+`, fims)
-    sigma_combined <- ginv(info_combined)
+    sigma_combined <- covariance_from_information(info_combined, estimates[[1L]])
 
     # Inverse-variance weighted combination: (sum I_i)^{-1} sum(I_i theta_i)
     weighted_sum <- Reduce(`+`, Map(
@@ -122,22 +140,31 @@ combine_mles <- function(mles) {
         nobs = nobs_combined)
 }
 
-#' Extract FIM from an MLE, falling back to ginv(vcov).
+#' Information matrix that agrees with the covariance of an MLE.
+#'
+#' The observed information if the covariance is its inverse, or if there is no
+#' covariance. Otherwise the inverse of the covariance.
 #'
 #' @param m An mle_fit object.
 #' @return A matrix (FIM).
 #' @keywords internal
 fim_or_ginv_vcov <- function(m) {
-    I <- observed_fim(m)
-    if (!is.null(I)) {
-        if (!is.matrix(I)) I <- matrix(I, 1, 1)
-        return(I)
-    }
+    info <- observed_fim(m)
     V <- vcov(m)
-    if (is.null(V)) {
+    if (is.null(info) && is.null(V)) {
         stop("combine() requires either a Fisher information matrix or ",
              "variance-covariance matrix for each mle_fit object.")
     }
-    if (!is.matrix(V)) V <- matrix(V, 1, 1)
-    ginv(V)
+    if (is.null(info)) return(scaled_ginv(V))
+    info <- as.matrix(info)
+    if (is.null(V) || anyNA(V)) return(info)
+
+    # Inverting the information twice would only lose accuracy. A singular
+    # covariance cannot say which directions are known best, so the information
+    # is the better source then too.
+    V <- as.matrix(V)
+    from_covariance <- scaled_inverse(V)
+    unit <- sqrt(abs(diag(V)))
+    is_inverse <- all(abs(V - scaled_ginv(info)) <= 1e-4 * outer(unit, unit))
+    if (is_inverse || ncol(from_covariance$dropped) > 0) info else from_covariance$inverse
 }
