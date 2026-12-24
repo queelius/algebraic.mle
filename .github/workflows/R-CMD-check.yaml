@@ -39,6 +39,8 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+          # Sibling packages can be ahead of CRAN
+          extra-repositories: https://queelius.r-universe.dev
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
