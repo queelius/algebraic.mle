@@ -101,7 +101,7 @@ fit_normal <- function(data) {
     mle(theta.hat = c(mu.hat, sigma2.hat),
         loglike = loglik(c(mu.hat, sigma2.hat)),
         score = numDeriv::grad(loglik, c(mu.hat, sigma2.hat)),
-        sigma = MASS::ginv(H),
+        sigma = solve(H),
         info = H,
         obs = data,
         nobs = length(data),
@@ -124,7 +124,7 @@ fit_weibull <- function(data) {
 
     mle(theta.hat = sol$par,
         loglike = sol$value,
-        sigma = MASS::ginv(-sol$hessian),
+        sigma = solve(-sol$hessian),
         info = -sol$hessian,
         obs = data,
         nobs = length(data),
@@ -321,8 +321,8 @@ both methods:
 
 ``` r
 
-g.mc <- rmap(theta.weibull,g,n=100000L)
-g.delta <- rmap(theta.weibull,g,method="delta")
+g.mc <- rmap(theta.weibull,g,method="mc",n=100000L)
+g.delta <- rmap(theta.weibull,g)
 round(vcov(g.mc), digits=3)
 #>       [,1]  [,2]  [,3]  [,4]
 #> [1,] 0.095 0.142 0.095 0.143

@@ -1,6 +1,74 @@
 # Changelog
 
+## algebraic.mle 2.1.0
+
+This version corrects several wrong standard errors. Recompute any
+result that one of the first four items applies to.
+
+- Standard errors no longer collapse when parameters have very different
+  sizes.
+  [`mle_numerical()`](https://queelius.github.io/algebraic.mle/reference/mle_numerical.md),
+  [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
+  and
+  [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
+  inverted the information matrix with
+  [`MASS::ginv()`](https://rdrr.io/pkg/MASS/man/ginv.html), which
+  treated the smaller directions as zero. For a Weibull fit with shape 2
+  and scale 1e5 the standard error of the scale could be reported as
+  about 2e-06 instead of 4488, and
+  [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
+  could return a shape of 0.
+- [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
+  now uses the delta method by default. The default used to be a Monte
+  Carlo estimate, although the function was described as the delta
+  method. It varied between calls and could be much too large in small
+  samples. If you reported a delta-method standard error without
+  `method = "delta"`, recompute it. Monte Carlo is still there as
+  `method = "mc"`. Add it to calls that pass `n`, to functions that are
+  not differentiable, and to bootstrap fits if you want `g` applied to
+  the replicates.
+- `rmap(method = "delta")` was wrong, without a warning, for parameters
+  below about 2e-5, such as a failure rate per hour. For `1 / rate` at a
+  rate of 1.7e-5 the standard error was 3.5 times too large. It was also
+  wrong for parameters above about 1e6 times their standard error, such
+  as a time in Unix seconds. The steps of the numerical derivative now
+  follow the size of each parameter and its standard error.
+- [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
+  now weights an estimate by the covariance you supplied, if that
+  differs from the inverse of its information matrix. The weights used
+  to come from the information matrix, so they did not agree with
+  [`se()`](https://queelius.github.io/algebraic.mle/reference/se.md).
+  Two estimates 1 and 3, each with a supplied standard error of 1, could
+  combine to 1.02 instead of 2.
+- New warning when the data cannot identify some parameters, for example
+  when only the sum of two rates affects the likelihood. Their standard
+  errors were, and still are, far too small.
+  [`mle_numerical()`](https://queelius.github.io/algebraic.mle/reference/mle_numerical.md)
+  and
+  [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
+  now name these parameters in a warning of class
+  `unidentified_parameters`. Combinations that are identified, such as
+  the sum, still have the right variance. If nothing is identified, the
+  covariance is now `NA` instead of 0. See
+  [`?mle_numerical`](https://queelius.github.io/algebraic.mle/reference/mle_numerical.md),
+  which also lists the other causes of this warning.
+- A Hessian with the wrong sign, such as that of a negative
+  log-likelihood, now gives that warning and `NA` standard errors. It
+  used to give negative variances and an error from
+  [`confint()`](https://rdrr.io/r/stats/confint.html).
+- New
+  [`numerical_fim()`](https://queelius.github.io/algebraic.mle/reference/numerical_fim.md)
+  computes the observed information of any log-likelihood with steps
+  that suit the scale of each parameter.
+- [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
+  was described as optimal and unbiased. That holds only when each study
+  is large. If you pooled many small studies, compare with the maximum
+  of the total log-likelihood.
+- `MASS` is no longer needed.
+
 ## algebraic.mle 2.0.3
+
+CRAN release: 2026-10-28
 
 - [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
   now aligns named estimates and their information matrices by parameter

@@ -7,8 +7,9 @@ with code in this repository.
 
 `algebraic.mle` is an R package that provides an algebra over Maximum
 Likelihood Estimators (MLEs). It defines a unified interface for working
-with MLEs through a type system with a base `mle` class and specialized
-subclasses (`mle_numerical`, `mle_boot`, `rmap_mle`).
+with MLEs through a type system with a base `mle_fit` class and
+specialized subclasses (`mle_fit_numerical`, `mle_fit_boot`,
+`mle_fit_rmap`).
 
 **Dependencies**: Requires `algebraic.dist` package
 (github::queelius/algebraic.dist)
@@ -42,24 +43,11 @@ pkgdown::build_site()
 
 ### Testing and Validation
 
-**Note**: This package currently does not have a formal `tests/`
-directory with unit tests.
-
-Validation is done through:
-
 ``` r
 
-# Run R CMD check (validates package structure, examples, vignettes)
-devtools::check()
-
-# Manually test by running vignette code
-rmarkdown::render("vignettes/fitting-common-dist.Rmd")
-rmarkdown::render("vignettes/statistics.Rmd")
-rmarkdown::render("vignettes/dgp.Rmd")
+devtools::test()                    # tests/testthat/, a few seconds
+devtools::check()                   # package structure, examples, vignettes
 ```
-
-When adding new features, create test cases in vignettes or consider
-adding a `tests/testthat/` directory structure
 
 ### Vignettes
 
@@ -75,29 +63,39 @@ rmarkdown::render("vignettes/fitting-common-dist.Rmd")
 
 ### MLE Type System
 
-The package uses an S3 class hierarchy with `mle` as the base type:
+The package uses an S3 class hierarchy with `mle_fit` as the base type:
 
-- **`mle`** (R/mle.R): Base constructor and common methods for all MLE
-  objects
+- **`mle_fit`**, built by
+  [`mle()`](https://queelius.github.io/algebraic.mle/reference/mle.md)
+  (R/mle.R): Base constructor and common methods for all MLE objects
   - Contains: `theta.hat` (parameters), `loglike`, `score`, `sigma`
     (vcov), `info` (FIM), `obs`, `nobs`
   - Assumes asymptotic normality: `theta ~ MVN(theta.hat, sigma)`
-- **`mle_numerical`** (R/mle_numerical.R): Wrapper for numerical
-  optimization results
+- **`mle_fit_numerical`**, built by
+  [`mle_numerical()`](https://queelius.github.io/algebraic.mle/reference/mle_numerical.md)
+  (R/mle_numerical.R): Wrapper for numerical optimization results
   - Wraps [`optim()`](https://rdrr.io/r/stats/optim.html) output into
     MLE interface
-  - Computes variance-covariance from Hessian using
-    `sigma = -ginv(hessian)`
+  - Inverts the Hessian with `covariance_from_information()`, which is
+    safe when parameters differ in scale and warns (class
+    `unidentified_parameters`) when a direction has no information
   - Primary constructor for fitting custom models
-- **`mle_boot`** (R/mle_boot.R): Bootstrap-based MLE for small samples
+- **`mle_fit_boot`**, built by
+  [`mle_boot()`](https://queelius.github.io/algebraic.mle/reference/mle_boot.md)
+  (R/mle_boot.R): Bootstrap-based MLE for small samples
   - Wraps `boot` objects when asymptotic theory doesn’t apply
   - Estimates bias and variance from bootstrap replicates
   - Methods use empirical distributions rather than asymptotic normality
-- **`rmap_mle`** (R/mle_rmap.R): Transformed MLEs via invariance
-  property
+- **`mle_fit_rmap`**, returned by
+  [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
+  (R/mle_rmap.R): Transformed MLEs via invariance property
   - Implements `g(theta.hat)` for function `g` applied to MLE
-  - Two methods: delta method (default) or Monte Carlo
-  - Variance propagation: `J %*% vcov(x) %*% t(J)` where J is Jacobian
+  - Two methods: the delta method (default) or `method = "mc"`, Monte
+    Carlo, for functions that are not differentiable. Monte Carlo is
+    noisy and can be far too large in small samples
+  - Variance propagation: `J %*% vcov(x) %*% t(J)` where J is Jacobian,
+    computed by `scaled_jacobian()` with steps relative to the size of
+    each parameter
 
 ### Generic Methods
 
@@ -108,8 +106,15 @@ Extract parameters - [`vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`se()`](https://queelius.github.io/algebraic.mle/reference/se.md):
 Variance-covariance and standard errors -
 [`confint()`](https://rdrr.io/r/stats/confint.html): Confidence
-intervals (asymptotic or bootstrap) - `loglik_val()`, `aic()`: Model fit
-statistics -
+intervals (asymptotic or bootstrap) -
+[`logLik()`](https://rdrr.io/r/stats/logLik.html),
+[`AIC()`](https://rdrr.io/r/stats/AIC.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html): Model fit statistics -
+[`joint()`](https://queelius.github.io/algebraic.mle/reference/joint.md),
+[`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md):
+Independent parameters side by side; repeated estimates pooled by
+information, or by the covariance where one was supplied that disagrees
+with it -
 [`bias()`](https://queelius.github.io/algebraic.mle/reference/bias.md),
 [`mse()`](https://queelius.github.io/algebraic.mle/reference/mse.md):
 Bias and mean squared error -
@@ -138,7 +143,8 @@ Transformations (invariance property)
 3.  Wrap result: `sol <- mle_numerical(optim(...))`
 4.  Use generic methods:
     [`summary()`](https://rdrr.io/r/base/summary.html),
-    [`confint()`](https://rdrr.io/r/stats/confint.html), `aic()`, etc.
+    [`confint()`](https://rdrr.io/r/stats/confint.html),
+    [`AIC()`](https://rdrr.io/r/stats/AIC.html), etc.
 5.  For small samples or non-asymptotic cases, use `mle_boot(boot(...))`
 
 ## Important Details
@@ -151,14 +157,15 @@ Transformations (invariance property)
 - Always request `hessian = TRUE` to compute variance-covariance
 - The Hessian is the observed Fisher Information Matrix (negative of
   Hessian at MLE)
-- Variance-covariance: `sigma = -solve(hessian)` (or `-ginv(hessian)`
-  for singular matrices)
+- Variance-covariance: `sigma = -solve(hessian)`, or a pseudo-inverse
+  with a warning if singular
 
 ### Hypothesis Testing
 
 - Likelihood ratio tests for nested models:
   `LRT = -2 * (loglik_null - loglik_full)`
-- Compare models using `aic()`: lower is better
+- Compare models using [`AIC()`](https://rdrr.io/r/stats/AIC.html):
+  lower is better
 - Use [`confint()`](https://rdrr.io/r/stats/confint.html) for
   parameter-level inference
 
@@ -171,8 +178,9 @@ Transformations (invariance property)
 ### Transformations (rmap)
 
 - By invariance property: if `theta.hat` is MLE, so is `g(theta.hat)`
-- Delta method: faster, uses Jacobian for variance propagation
-- Monte Carlo: more robust for complex transformations, requires more
+- Delta method (default): deterministic, uses the Jacobian for variance
+  propagation
+- Monte Carlo: for functions that are not differentiable, requires more
   samples
 
 ## Package Structure
@@ -183,7 +191,9 @@ Transformations (invariance property)
   - `mle_numerical.R`: Numerical optimization wrapper
   - `mle_boot.R`: Bootstrap MLE implementation
   - `mle_rmap.R`: Transformation/invariance methods
-  - `mle_weighted.R`: Weighted likelihood support
+  - `combine.R`, `joint.R`: Pooling and composition of independent
+    estimates
+  - `numerical_fim.R`: Observed information of a log-likelihood
   - `utils.R`: Helper functions (confint_from_sigma, etc.)
 - `man/`: Auto-generated roxygen documentation (do not edit manually)
 - `vignettes/`: Tutorials and examples
@@ -207,9 +217,10 @@ Transformations (invariance property)
   estimation
 - Check convergence: `sol$convergence == 0` before wrapping with
   [`mle_numerical()`](https://queelius.github.io/algebraic.mle/reference/mle_numerical.md)
-- Use [`MASS::ginv()`](https://rdrr.io/pkg/MASS/man/ginv.html) instead
-  of [`solve()`](https://rdrr.io/r/base/solve.html) for potentially
-  singular Hessians
+- Invert information matrices with the internal
+  `covariance_from_information()`, and covariances with `scaled_ginv()`,
+  not [`MASS::ginv()`](https://rdrr.io/pkg/MASS/man/ginv.html), which
+  drops small directions
 
 ### Model Definition Pattern
 
@@ -238,11 +249,6 @@ sol <- mle_numerical(optim(
   hessian = TRUE
 ))
 ```
-
-### Weighted Likelihoods
-
-- Use `mle_weighted.R` for case weights or sampling weights
-- Weights must be positive and are typically normalized
 
 ## Notes
 

@@ -126,6 +126,9 @@
 - [`nparams(`*`<mle_fit_boot>`*`)`](https://queelius.github.io/algebraic.mle/reference/nparams.mle_fit_boot.md)
   : Method for obtaining the number of parameters of an \`boot\` object.
 
+- [`numerical_fim()`](https://queelius.github.io/algebraic.mle/reference/numerical_fim.md)
+  : Observed Fisher information by finite differences
+
 - [`obs(`*`<mle_fit>`*`)`](https://queelius.github.io/algebraic.mle/reference/obs.mle_fit.md)
   : Method for obtaining the observations used by the \`mle_fit\` object
   \`x\`.

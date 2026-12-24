@@ -49,7 +49,7 @@ fit_normal <- function(data) {
         theta.hat = par.hat,
         loglike = loglik(par.hat, data),
         score = numDeriv::grad(func = loglik, x = par.hat, data = data),
-        sigma = MASS::ginv(-H),
+        sigma = solve(-H),
         info = -H,
         obs = NULL,
         nobs = length(data),

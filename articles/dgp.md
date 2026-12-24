@@ -126,9 +126,9 @@ summary(sol)
 #> b0 -0.4542147 0.003489406
 #> b1  0.4140362 0.498142415
 #> The MSE of the individual components in a multivariate estimator is:
-#>              [,1]         [,2]
-#> [1,] 0.0136336902 0.0003746527
-#> [2,] 0.0003746527 0.0004603623
+#>              b0           b1
+#> b0 0.0136336902 0.0003746527
+#> b1 0.0003746527 0.0004603623
 #> The log-likelihood is  -119.6977 .
 #> The AIC is  243.3954 .
 ```

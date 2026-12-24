@@ -18,10 +18,10 @@ experiments,
 composes their MLEs into a single joint estimator with block-diagonal
 covariance. Given three labs estimating the same quantity,
 [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
-produces the optimal inverse-variance weighted estimate. Given a
-transformation $`g(\theta)`$,
+produces the inverse-variance weighted estimate. Given a transformation
+$`g(\theta)`$,
 [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
-propagates uncertainty through the delta method. And
+propagates uncertainty by the delta method or by simulation. And
 [`as_dist()`](https://queelius.github.io/algebraic.dist/reference/as_dist.html)
 bridges to the distribution algebra in `algebraic.dist`, where normal
 distributions can be further composed.
@@ -217,9 +217,16 @@ params(fit_system)
 
 When multiple independent experiments estimate the **same** parameter,
 [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
-produces the optimal estimator via inverse-variance weighting. The
-combined estimate weights more precise estimates more heavily, and the
-combined variance is always less than any individual variance.
+averages the estimates with inverse-variance weights. The combined
+estimate weights more precise estimates more heavily, and the combined
+variance is always less than any individual variance.
+
+These weights are optimal when every study is large. In small studies
+the variance is estimated from the same data as the estimate, so the two
+move together and the combined estimate can be biased. Averaging the
+failure rates of 20 studies with 5 lifetimes each gives about 1.7 when
+the true rate is 2. If you have the raw data or the log-likelihoods,
+maximise the total log-likelihood instead.
 
 **Motivating example**: Three labs independently estimate the failure
 rate $`\lambda`$ of the same component type.
@@ -274,12 +281,16 @@ By the invariance property of the MLE, if $`\hat\theta`$ is the MLE of
 $`\theta`$, then $`g(\hat\theta)`$ is the MLE of $`g(\theta)`$ for any
 function $`g`$. The
 [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
-function computes this transformation and propagates uncertainty using
-the delta method:
+function computes this transformation. By default it propagates
+uncertainty using the delta method:
 ``` math
 \text{Var}(g(\hat\theta)) \approx J \, \text{Var}(\hat\theta) \, J^\top,
 ```
-where $`J`$ is the Jacobian of $`g`$ evaluated at $`\hat\theta`$.
+where $`J`$ is the Jacobian of $`g`$ evaluated at $`\hat\theta`$. For a
+function that is not differentiable, `method = "mc"` simulates from the
+normal approximation instead. Its standard errors vary from call to call
+and can be much too large when $`g`$ is steep near the estimate, as
+$`1/\lambda`$ is in a small sample.
 
 ### Univariate example: rate to mean lifetime
 
@@ -295,8 +306,7 @@ fit_rate <- mle(
 )
 
 # g: rate -> mean lifetime
-fit_lifetime <- rmap(fit_rate, function(theta) c(mean_life = 1 / theta[1]),
-  method = "delta")
+fit_lifetime <- rmap(fit_rate, function(theta) c(mean_life = 1 / theta[1]))
 params(fit_lifetime)
 #> mean_life 
 #>        50
@@ -327,8 +337,7 @@ fit_rates <- joint(
 # System reliability at t = 10 hours
 t0 <- 10
 R_mle <- rmap(fit_rates,
-  function(theta) c(R_t = exp(-(theta[1] + theta[2]) * t0)),
-  method = "delta"
+  function(theta) c(R_t = exp(-(theta[1] + theta[2]) * t0))
 )
 
 params(R_mle)
@@ -450,8 +459,7 @@ vcov(fit_system)
 # --- Step 3: Transform to system reliability at t = 50 ---
 mission_time <- 50
 R_system <- rmap(fit_system,
-  function(theta) c(R_sys = exp(-(theta[1] + theta[2]) * mission_time)),
-  method = "delta"
+  function(theta) c(R_sys = exp(-(theta[1] + theta[2]) * mission_time))
 )
 
 cat("System reliability R(50):", params(R_system), "\n")

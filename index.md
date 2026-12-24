@@ -67,8 +67,7 @@ independent.
 
 Three labs each estimate the same rate parameter.
 [`combine()`](https://queelius.github.io/algebraic.mle/reference/combine.md)
-uses inverse-variance weighting to produce the minimum-variance unbiased
-combination:
+averages the estimates with inverse-variance weights:
 
 ``` r
 
@@ -86,12 +85,17 @@ c(se(fit1), se(fit2), se(fit3))
 #> [1] 0.2000000 0.1414214 0.1732051
 ```
 
-### `rmap()` — transform via the delta method
+These weights are optimal only when each study is large. Pooling many
+small studies this way can be badly biased, so maximise the total
+log-likelihood instead if you have it. See
+[`?combine`](https://queelius.github.io/algebraic.mle/reference/combine.md).
+
+### `rmap()`: transform an estimate
 
 The MLE of any smooth function of the parameters is the function applied
 to the MLE (invariance property).
 [`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
-propagates uncertainty through the Jacobian:
+propagates uncertainty with the delta method, through the Jacobian:
 
 ``` r
 
@@ -99,8 +103,7 @@ propagates uncertainty through the Jacobian:
 fit_exp <- mle(theta.hat = c(lambda = 2.0), sigma = matrix(0.08), nobs = 50L)
 
 # Transform rate to mean lifetime: E[T] = 1/lambda
-mean_life <- rmap(fit_exp, function(theta) c(mean_life = 1 / theta[1]),
-                  method = "delta")
+mean_life <- rmap(fit_exp, function(theta) c(mean_life = 1 / theta[1]))
 params(mean_life)
 #> mean_life 
 #>       0.5
@@ -110,6 +113,10 @@ confint(mean_life)
 #>                2.5%     97.5%
 #> mean_life 0.3614096 0.6385904
 ```
+
+Use `method = "mc"` for functions that are not differentiable. It
+simulates, so its standard errors vary between calls and can be too
+large for steep functions.
 
 ### `as_dist()` — bridge to distribution algebra
 
@@ -126,6 +133,12 @@ d_sum <- d1 + d2
 d_sum
 #> Normal distribution (mu = 4, var = 0.06)
 ```
+
+The operators always treat their operands as independent. That is right
+for two separate fits, but not for two parameters of the same fit. For
+those, use
+[`rmap()`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
+on the fit itself, which accounts for their covariance.
 
 ## Inference
 
@@ -146,7 +159,7 @@ confint(fit)
 #> sigma2 2.744527 4.855473
 se(fit)
 #> [1] 0.2000000 0.5385165
-aic(fit)
+AIC(fit)
 #> [1] 312.6
 ```
 
@@ -157,11 +170,11 @@ Draw samples from the asymptotic distribution:
 samp <- sampler(fit)
 head(samp(5))
 #>          [,1]     [,2]
-#> [1,] 5.093711 4.107842
-#> [2,] 5.218520 2.800113
-#> [3,] 4.850638 4.027942
-#> [4,] 5.116977 4.566037
-#> [5,] 5.187885 2.875202
+#> [1,] 4.938099 3.310449
+#> [2,] 5.099824 4.322167
+#> [3,] 5.179312 3.244545
+#> [4,] 4.754971 2.465227
+#> [5,] 4.736080 3.653720
 ```
 
 ## Creating MLE objects
@@ -180,7 +193,7 @@ fit <- mle(
   nobs = 100L
 )
 summary(fit)
-#> Maximum likelihood estimator of type mle is normally distributed.
+#> Maximum likelihood estimator of type mle_fit is normally distributed.
 #> The estimates of the parameters are given by:
 #> mu 
 #>  5 
@@ -226,7 +239,7 @@ sol <- mle_numerical(optim(
   hessian = TRUE
 ))
 summary(sol)
-#> Maximum likelihood estimator of type mle_numerical is normally distributed.
+#> Maximum likelihood estimator of type mle_fit_numerical is normally distributed.
 #> The estimates of the parameters are given by:
 #>         b0         b1 
 #> -0.1425359  0.5226732 
@@ -236,9 +249,9 @@ summary(sol)
 #> b0 -0.3688506 0.08377888
 #> b1  0.4837332 0.56161328
 #> The MSE of the individual components in a multivariate estimator is:
-#>              [,1]         [,2]
-#> [1,] 1.333305e-02 4.876544e-05
-#> [2,] 4.876544e-05 3.947267e-04
+#>              b0           b1
+#> b0 1.333305e-02 4.876544e-05
+#> b1 4.876544e-05 3.947267e-04
 #> The log-likelihood is  -90.58435 .
 #> The AIC is  185.1687 .
 confint(sol)

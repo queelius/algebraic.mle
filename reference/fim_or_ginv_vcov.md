@@ -1,6 +1,7 @@
-# Extract FIM from an MLE, falling back to ginv(vcov).
+# Information matrix that agrees with the covariance of an MLE.
 
-Extract FIM from an MLE, falling back to ginv(vcov).
+The observed information if the covariance is its inverse, or if there
+is no covariance. Otherwise the inverse of the covariance.
 
 ## Usage
 
