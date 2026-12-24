@@ -36,6 +36,7 @@ Suggests:
     rmarkdown,
     knitr,
     ggplot2,
+    MASS,
     tibble,
     CDFt
 VignetteBuilder: knitr
