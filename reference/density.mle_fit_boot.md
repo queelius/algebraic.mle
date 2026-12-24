@@ -54,6 +54,6 @@ density(fit)
 #>         return(counts/n)
 #>     }
 #> }
-#> <bytecode: 0x556f9460d590>
-#> <environment: 0x556f946147b8>
+#> <bytecode: 0x559496d91bb8>
+#> <environment: 0x559496d93090>
 ```
